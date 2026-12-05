@@ -1,4 +1,145 @@
-<html>
-  <a href="/mini-apps/qr-data-send.html">QR Data Sender</a>
-  <a href="/mini-apps/prompt-gen.html">Prompt Gen</a>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Three.js WebXR (automatic VR / AR / Preview)</title>
+  <style>
+    body { margin: 0; overflow: hidden; background-color: #222; font-family: sans-serif; }
+    #status {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      color: #fff;
+      background: rgba(0, 0, 0, 0.6);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 14px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="status">Loading...</div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { XRButton } from 'three/addons/webxr/XRButton.js';
+
+    const statusEl = document.getElementById('status');
+
+    // 1. シーン作成（AR時にカメラ映像を透過させるため、背景色は最初はnullにしておく）
+    const scene = new THREE.Scene();
+    const defaultBgColor = new THREE.Color(0x222222);
+    scene.background = defaultBgColor;
+
+    // 2. カメラ作成
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 1.5, 3);
+
+    // 3. レンダラー作成（AR透過のため alpha: true を指定）
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.xr.enabled = true; // WebXRを有効化
+    document.body.appendChild(renderer.domElement);
+
+    // 非XR（プレビュー）用のカメラ操作
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 1.2, -1);
+    controls.enableDamping = true;
+
+    // 4. オブジェクト作成（目の前1m・高さ1.2m付近に配置）
+    const geometry = new THREE.BoxGeometry(0.4, 0.4, 0.4);
+    const material = new THREE.MeshStandardMaterial({ color: 0x00aaff, roughness: 0.3 });
+    const cube = new THREE.Mesh(geometry, material);
+    cube.position.set(0, 1.2, -1);
+    scene.add(cube);
+
+    // VRおよびプレビュー用の床グリッド（AR時は非表示にする）
+    const gridHelper = new THREE.GridHelper(10, 10);
+    scene.add(gridHelper);
+
+    // 5. ライト追加
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 2);
+    directionalLight.position.set(2, 4, 3);
+    scene.add(directionalLight);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+
+    // 6. WebXR デバイス判定とボタン生成
+    async function setupWebXR() {
+      if (!('xr' in navigator)) {
+        statusEl.textContent = 'Preview mode:no available XR/VR';
+        return;
+      }
+
+      // VRヘッドセット判定を優先（PC接続VRやQuestなど）
+      const isVRSupported = await navigator.xr.isSessionSupported('immersive-vr');
+      if (isVRSupported) {
+        statusEl.textContent = 'VR device loaded：Start VR this button';
+        document.body.appendChild(XRButton.createButton(renderer, {
+          optionalFeatures: ['local-floor', 'bounded-floor']
+        }));
+        return;
+      }
+
+      // 次にスマートフォンのAR判定
+      const isARSupported = await navigator.xr.isSessionSupported('immersive-ar');
+      if (isARSupported) {
+        statusEl.textContent = 'AR device loaded：Start AR this button';
+        document.body.appendChild(XRButton.createButton(renderer, {
+          optionalFeatures: ['hit-test', 'dom-overlay'],
+          domOverlay: { root: document.body }
+        }));
+
+        // ARセッション開始・終了時の背景透過切り替え
+        renderer.xr.addEventListener('sessionstart', () => {
+          scene.background = null; // カメラ映像を見せるため背景を消す
+          gridHelper.visible = false; // 床グリッドを隠す
+          cube.position.set(0, 0, -0.8); // AR空間の目の前に再配置
+        });
+        renderer.xr.addEventListener('sessionend', () => {
+          scene.background = defaultBgColor;
+          gridHelper.visible = true;
+          cube.position.set(0, 1.2, -1);
+        });
+        return;
+      }
+
+      // どちらも非対応のPCやiOS Safariなど
+      statusEl.textContent = '3d Preview mode';
+    }
+    setupWebXR();
+
+    // 7. アニメーションループ（WebXRでは requestAnimationFrame ではなく setAnimationLoop を使用）
+    renderer.setAnimationLoop(() => {
+      cube.rotation.x += 0.01;
+      cube.rotation.y += 0.015;
+
+      // XRセッション中でない場合のみOrbitControlsを更新
+      if (!renderer.xr.isPresenting) {
+        controls.update();
+      }
+
+      renderer.render(scene, camera);
+    });
+
+    // ウィンドウリサイズ対応
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
 </html>
