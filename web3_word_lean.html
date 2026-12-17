@@ -1,0 +1,2331 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="carbon">
+  <title>Web3 専門用語リファレンス — 基盤技術から法規制・耐量子暗号まで</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:wght@300;400;600&family=Noto+Sans+JP:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --primary-hover: #0353e9;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --tertiary-container: #defbe6;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Semantic & Focus */
+      --positive: #198038;
+      --warning: #8e6a00;
+      --warning-container: #fcf4d6;
+      --focus: #0f62fe;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', 'Noto Sans JP', sans-serif;
+      --font-body: 'IBM Plex Sans', 'Noto Sans JP', sans-serif;
+      --font-label: 'IBM Plex Mono', 'Noto Sans JP', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --state-bar-info: 3px solid var(--primary);
+      --state-bar-ok: 3px solid var(--tertiary);
+
+      /* Type scale (Dashboard / Data Explorer) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1360px;
+      margin: 0 auto;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Carbon Header */
+    .masthead {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .masthead-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    .mono-code {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .label-ja {
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--on-surface-variant);
+    }
+    .headline {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.2;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline strong {
+      font-weight: 600;
+    }
+    .masthead-lead {
+      margin: 0;
+      max-width: 68ch;
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+    }
+
+    /* KPI Strip (Flat gray layers + 2px blue indicator on headline tile) */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-tile {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .kpi-tile.is-primary-tile {
+      border-bottom: var(--indicator);
+    }
+    .kpi-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+      line-height: 1.15;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-sub {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin-top: auto;
+    }
+
+    /* Interactive 5-Layer Architecture Strip */
+    .arch-section {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .section-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      line-height: 1.25;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--primary);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      border-radius: 0;
+      font-weight: 500;
+      font-size: 0.875rem;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container);
+    }
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid var(--primary);
+      color: var(--primary);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      border-radius: 0;
+      font-weight: 500;
+      font-size: 0.875rem;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-secondary:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-primary {
+      background: var(--primary);
+      border: 1px solid var(--primary);
+      color: var(--on-primary);
+      padding: var(--space-sm) var(--space-lg);
+      min-height: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      border-radius: 0;
+      font-weight: 500;
+      font-size: 0.875rem;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .arch-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .arch-layer-btn {
+      background: var(--surface-container);
+      border: 0;
+      border-top: 3px solid var(--outline-variant);
+      padding: var(--space-md);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      min-height: 112px;
+      border-radius: 0;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .arch-layer-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .arch-layer-btn.is-active {
+      background: var(--primary-container);
+      border-top: 3px solid var(--primary);
+      color: var(--on-primary-container);
+    }
+    .arch-layer-title {
+      font-weight: 600;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+    }
+    .arch-layer-desc {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      line-height: 1.4;
+    }
+    .arch-layer-btn.is-active .arch-layer-desc,
+    .arch-layer-btn.is-active .mono-code {
+      color: var(--on-primary-container);
+    }
+
+    /* Filter & Search Control Bar */
+    .controls-panel {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .controls-row {
+      display: grid;
+      grid-template-columns: minmax(220px, 2fr) minmax(180px, 1fr) auto auto;
+      gap: var(--space-md);
+      align-items: end;
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+    }
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-icon {
+      position: absolute;
+      left: var(--space-sm);
+      color: var(--secondary);
+      pointer-events: none;
+      display: inline-flex;
+    }
+    .carbon-input {
+      width: 100%;
+      height: 44px;
+      background: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      padding: 0 var(--space-md) 0 calc(var(--space-xl));
+      border-radius: var(--rounded) var(--rounded) 0 0;
+      font-size: 0.9375rem;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .carbon-input:focus {
+      background: var(--background);
+    }
+    .carbon-select {
+      width: 100%;
+      height: 44px;
+      background: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      border-radius: var(--rounded) var(--rounded) 0 0;
+      font-size: 0.9375rem;
+      cursor: pointer;
+    }
+    .view-switcher {
+      display: flex;
+      gap: 0;
+      border: 1px solid var(--outline);
+      height: 44px;
+    }
+    .view-btn {
+      background: var(--background);
+      border: 0;
+      padding: 0 var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .view-btn + .view-btn {
+      border-left: 1px solid var(--outline-variant);
+    }
+    .view-btn:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .view-btn.is-active {
+      background: var(--on-surface);
+      color: var(--background);
+    }
+
+    /* Domain Tabs (Carbon 2px blue indicator) */
+    .tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      border-bottom: var(--rule);
+    }
+    .tab-btn {
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: -1px;
+      transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+      background: var(--surface-container);
+    }
+    .tab-btn.is-active {
+      border-bottom: var(--indicator);
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+    .tab-count {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      background: var(--surface-container);
+      padding: var(--space-xs) var(--space-sm);
+    }
+    .tab-btn.is-active .tab-count {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* Master-Detail Workspace */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 380px;
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .results-column {
+      display: grid;
+      gap: var(--space-md);
+    }
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      border-left: var(--state-bar-info);
+    }
+    .status-text {
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+
+    /* Card Grid */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .term-card {
+      background: var(--surface-container);
+      border-radius: 0;
+      border: 1px solid transparent;
+      border-bottom: 2px solid var(--outline-variant);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .term-card:hover {
+      background: var(--surface-container-high);
+    }
+    .term-card.is-selected {
+      background: var(--background);
+      border: 1px solid var(--primary);
+      border-bottom: var(--indicator);
+    }
+    .term-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .term-badge-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      flex-wrap: wrap;
+    }
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-size: var(--label-size);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .tag-pill.is-done {
+      background: var(--tertiary-container);
+      color: var(--on-surface);
+    }
+    .term-title-ja {
+      margin: 0;
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--on-surface);
+    }
+    .term-title-en {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      word-break: break-word;
+    }
+    .term-summary {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--on-surface);
+      line-height: 1.55;
+    }
+    .term-meta-box {
+      background: var(--background);
+      padding: var(--space-sm);
+      border-left: 2px solid var(--outline);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      margin-top: auto;
+    }
+    .term-card:hover .term-meta-box {
+      background: var(--surface-container);
+    }
+    .xref-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      padding-top: var(--space-sm);
+      border-top: var(--rule);
+    }
+    .xref-btn {
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-xs) var(--space-sm);
+      min-height: 44px;
+      font-size: var(--label-size);
+      color: var(--primary);
+      cursor: pointer;
+      border-radius: 0;
+      display: inline-flex;
+      align-items: center;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .xref-btn:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* Sticky Detail Inspector */
+    .inspector-pane {
+      position: sticky;
+      top: var(--space-md);
+      background: var(--surface-container);
+      border-top: var(--indicator);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .inspector-head {
+      display: grid;
+      gap: var(--space-xs);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+    .inspector-title {
+      margin: 0;
+      font-size: var(--headline-size);
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--on-surface);
+    }
+    .inspector-section {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .inspector-body {
+      margin: 0;
+      font-size: 0.9375rem;
+      line-height: 1.65;
+      color: var(--on-surface);
+    }
+    .inspector-layer {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .inspector-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      padding-top: var(--space-sm);
+      border-top: var(--rule);
+    }
+
+    /* Table View */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: var(--rule);
+    }
+    .carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+      text-align: left;
+    }
+    .carbon-table thead th {
+      background: var(--surface-container-high);
+      padding: var(--space-sm) var(--space-md);
+      font-weight: 600;
+      color: var(--on-surface);
+      border-bottom: var(--rule);
+      white-space: nowrap;
+    }
+    .carbon-table tbody tr {
+      cursor: pointer;
+      border-bottom: var(--rule);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    .carbon-table tbody tr:hover {
+      background: var(--surface-container-high);
+    }
+    .carbon-table tbody tr.is-selected {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .carbon-table td {
+      padding: var(--space-sm) var(--space-md);
+      vertical-align: top;
+    }
+
+    /* Data & Reference Benchmarks View */
+    .bench-grid {
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .bench-panel {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .bench-panel-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .svg-chart-box {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      min-height: 280px;
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    /* Empty State */
+    .empty-state {
+      background: var(--surface-container);
+      padding: var(--space-xl);
+      border-left: 3px solid var(--outline);
+      display: grid;
+      gap: var(--space-md);
+      justify-items: start;
+    }
+
+    /* Footer / Sources */
+    .site-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      margin-top: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+      color: var(--on-surface-variant);
+      font-size: 0.8125rem;
+    }
+    .site-footer p {
+      margin: 0;
+    }
+
+    .is-hidden { display: none !important; }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1023px) {
+      .workspace-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .inspector-pane {
+        position: static;
+        order: -1;
+      }
+      .arch-grid {
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      }
+      .controls-row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-md);
+      }
+      .kpi-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-sm);
+      }
+      .controls-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .view-switcher {
+        width: 100%;
+      }
+      .view-btn {
+        flex: 1 1 0;
+        justify-content: center;
+      }
+      .arch-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .tab-btn {
+        flex: 1 1 auto;
+        justify-content: space-between;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+
+    <!-- Masthead -->
+    <header class="masthead">
+      <div class="masthead-meta">
+        <span class="mono-code">WEB3 TECHNICAL GLOSSARY &amp; ARCHITECTURE INDEX</span>
+        <span class="mono-code" aria-hidden="true">|</span>
+        <span class="label-ja">体系別テクニカルリファレンス</span>
+      </div>
+      <h1 class="headline">Web3 専門用語リファレンス — <strong>基盤技術から法規制・耐量子暗号まで</strong></h1>
+      <p class="masthead-lead">
+        ブロックチェーンの基盤構造、レイヤー2スケーリング、スマートコントラクト開発、DeFi・ステーブルコイン・RWA、耐量子セキュリティ、DAO・AI融合・国内外の規制枠組みまで、Web3を構成する52の中核用語と技術仕様を相互参照付きで網羅しています。
+      </p>
+
+      <!-- KPI Summary Strip -->
+      <section class="kpi-strip" aria-label="収録サマリー指標">
+        <div class="kpi-tile is-primary-tile">
+          <span class="label-ja">表示中の用語 / 総収録数</span>
+          <div class="kpi-value" id="kpi-visible-count">52 / 52</div>
+          <span class="kpi-sub">6つの技術・制度ドメインを網羅</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="label-ja">学習チェック進捗</span>
+          <div class="kpi-value" id="kpi-reviewed-count">0 / 52</div>
+          <span class="kpi-sub">詳細パネルから確認済みを記録可能</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="label-ja">参照プロトコル・規格数</span>
+          <div class="kpi-value">24+</div>
+          <span class="kpi-sub">ERC-20 / EVM命令 / Rollup / 法令群</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="label-ja">耐量子署名移行時の維持率</span>
+          <div class="kpi-value">2.5–66%</div>
+          <span class="kpi-sub">主要チェーンの現行上限下スループット</span>
+        </div>
+      </section>
+    </header>
+
+    <!-- Interactive 5-Layer Architecture Map -->
+    <section class="arch-section" aria-label="Web3技術スタック層別マップ">
+      <div class="section-header-row">
+        <div>
+          <span class="mono-code">SYSTEM ARCHITECTURE MAP</span>
+          <h2 class="section-title">Web3 スタック層別ナビゲーション</h2>
+        </div>
+        <button type="button" class="btn-ghost" id="toggle-arch-btn" onclick="toggleArchMap()">
+          <i data-lucide="layers" aria-hidden="true"></i>
+          <span id="toggle-arch-label">マップを折りたたむ</span>
+        </button>
+      </div>
+      <div class="arch-grid" id="arch-map-grid">
+        <button type="button" class="arch-layer-btn" data-arch="infra" onclick="selectDomainTab('infra')">
+          <span class="mono-code">LAYER 01 / BASE</span>
+          <span class="arch-layer-title">基盤・P2P・台帳</span>
+          <span class="arch-layer-desc">L1チェーン、ノード、トランザクション、RPC、オンチェーン分析</span>
+        </button>
+        <button type="button" class="arch-layer-btn" data-arch="scaling" onclick="selectDomainTab('scaling')">
+          <span class="mono-code">LAYER 02 / CONSENSUS &amp; L2</span>
+          <span class="arch-layer-title">合意形成・L2拡張</span>
+          <span class="arch-layer-desc">PoW/PoS、Rollup、Lightning、ステートレス検証、相互運用性</span>
+        </button>
+        <button type="button" class="arch-layer-btn" data-arch="dev" onclick="selectDomainTab('dev')">
+          <span class="mono-code">LAYER 03 / EXECUTION</span>
+          <span class="arch-layer-title">コントラクト・開発基盤</span>
+          <span class="arch-layer-desc">EVM命令、Solidity/Move、ABI、Foundry、ガス代・ガスレス</span>
+        </button>
+        <button type="button" class="arch-layer-btn" data-arch="finance" onclick="selectDomainTab('finance')">
+          <span class="mono-code">LAYER 04 / ASSETS &amp; DEFI</span>
+          <span class="arch-layer-title">トークン・DeFi・RWA</span>
+          <span class="arch-layer-desc">FT/NFT、USDC/USDT/JPYSC、DEX/AMM、現実資産トークン化</span>
+        </button>
+        <button type="button" class="arch-layer-btn" data-arch="sec_gov" onclick="selectMultiDomain(['security', 'governance'])">
+          <span class="mono-code">LAYER 05 / TRUST &amp; POLICY</span>
+          <span class="arch-layer-title">耐量子暗号・DAO・法規制</span>
+          <span class="arch-layer-desc">ECDSA/BLS露出、PQC、DAO、DePIN×AI、資金決済法・税制</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Search & View Controls -->
+    <section class="controls-panel" aria-label="検索および絞り込みコントロール">
+      <div class="controls-row">
+        <div class="field-group">
+          <label for="search-input" class="field-label">キーワード検索（日本語・英語・規格コード・解説文）</label>
+          <div class="input-wrap">
+            <span class="input-icon"><i data-lucide="search" aria-hidden="true"></i></span>
+            <input
+              type="text"
+              id="search-input"
+              class="carbon-input"
+              placeholder="例: Rollup, ERC-20, ガス代, 耐量子, JPYSC, ABI..."
+              oninput="handleSearchInput(this.value)"
+            >
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="level-select" class="field-label">視点・対象レベルで絞り込み</label>
+          <select id="level-select" class="carbon-select" onchange="handleLevelChange(this.value)">
+            <option value="all">すべての視点（基礎〜先端）</option>
+            <option value="基礎概念">基礎概念（入門・全体像）</option>
+            <option value="開発・プロトコル">開発・プロトコル（技術仕様）</option>
+            <option value="金融・ビジネス">金融・ビジネス（経済圏・実務）</option>
+            <option value="先端研究・法規制">先端研究・法規制（PQC・制度）</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">表示モード</span>
+          <div class="view-switcher" role="group" aria-label="表示モード切替">
+            <button type="button" class="view-btn is-active" id="view-btn-cards" onclick="setViewMode('cards')">
+              <i data-lucide="layout-grid" aria-hidden="true"></i>
+              <span>カード</span>
+            </button>
+            <button type="button" class="view-btn" id="view-btn-table" onclick="setViewMode('table')">
+              <i data-lucide="table" aria-hidden="true"></i>
+              <span>一覧表</span>
+            </button>
+            <button type="button" class="view-btn" id="view-btn-bench" onclick="setViewMode('bench')">
+              <i data-lucide="bar-chart-2" aria-hidden="true"></i>
+              <span>規格・比較データ</span>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="btn-secondary" onclick="resetFilters()">
+          <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+          <span>条件リセット</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Domain Tabs -->
+    <nav class="tabs-bar" id="domain-tabs" aria-label="専門領域タブ"></nav>
+
+    <!-- Master-Detail Workspace -->
+    <main class="workspace-grid">
+      <div class="results-column">
+        <!-- Status Bar -->
+        <div class="status-strip" id="status-strip">
+          <span class="status-text" id="status-summary">全52語を表示中</span>
+          <span class="mono-code" id="status-active-filter">DOMAIN: ALL</span>
+        </div>
+
+        <!-- Cards Container -->
+        <div class="card-grid" id="cards-container"></div>
+
+        <!-- Table Container -->
+        <div class="table-wrap is-hidden" id="table-container">
+          <table class="carbon-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>用語（日本語 / 英語表記）</th>
+                <th>領域</th>
+                <th>視点</th>
+                <th>代表規格・指標</th>
+                <th>定義要旨</th>
+              </tr>
+            </thead>
+            <tbody id="table-body"></tbody>
+          </table>
+        </div>
+
+        <!-- Benchmarks & Spec Reference Container -->
+        <div class="bench-grid is-hidden" id="bench-container">
+          <!-- Panel 1: PQC Impact SVG Chart -->
+          <section class="bench-panel">
+            <div class="bench-panel-head">
+              <span class="mono-code">SECURITY BENCHMARK / POST-QUANTUM CRYPTOGRAPHY</span>
+              <h3 class="section-title">耐量子暗号（PQC）署名導入時のスループット維持率と露出リスク</h3>
+              <p class="masthead-lead">
+                主要7台帳すべてが量子攻撃に対して脆弱な公開鍵を露出している現状において、現行のブロック容量・ガス上限下でNIST PQC署名へ移行した場合の単純送金スループット維持率の試算レンジ（ベースライン比）です。
+              </p>
+            </div>
+            <div class="svg-chart-box">
+              <svg viewBox="0 0 680 230" width="100%" role="img" aria-label="耐量子署名移行時のスループット維持率とネットワークリスク指標">
+                <line x1="160" y1="30" x2="640" y2="30" stroke="var(--outline-variant)" stroke-width="1" />
+                <line x1="160" y1="75" x2="640" y2="75" stroke="var(--outline-variant)" stroke-width="1" />
+                <line x1="160" y1="120" x2="640" y2="120" stroke="var(--outline-variant)" stroke-width="1" />
+                <line x1="160" y1="165" x2="640" y2="165" stroke="var(--outline)" stroke-width="1" />
+
+                <!-- Axis X labels -->
+                <text x="160" y="185" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11">0%</text>
+                <text x="280" y="185" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11">25%</text>
+                <text x="400" y="185" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11">50%</text>
+                <text x="520" y="185" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11">75%</text>
+                <text x="615" y="185" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11">100%</text>
+
+                <!-- Row 1: Baseline -->
+                <text x="10" y="56" fill="var(--on-surface)" font-family="var(--font-body)" font-size="12" font-weight="600">現行ベースライン (ECDSA/BLS)</text>
+                <rect x="160" y="40" width="480" height="22" fill="var(--data-context)" />
+                <text x="595" y="55" fill="var(--background)" font-family="var(--font-label)" font-size="11" font-weight="600">100%</text>
+
+                <!-- Row 2: PQC High Bound -->
+                <text x="10" y="101" fill="var(--on-surface)" font-family="var(--font-body)" font-size="12" font-weight="600">PQC署名移行・上限維持時 (最大)</text>
+                <rect x="160" y="85" width="316.8" height="22" fill="var(--data-1)" />
+                <text x="484" y="100" fill="var(--on-surface)" font-family="var(--font-label)" font-size="11" font-weight="600">66.0%</text>
+
+                <!-- Row 3: PQC Low Bound -->
+                <text x="10" y="146" fill="var(--on-surface)" font-family="var(--font-body)" font-size="12" font-weight="600">PQC署名移行・最小維持ケース</text>
+                <rect x="160" y="130" width="12" height="22" fill="var(--data-4)" />
+                <text x="180" y="145" fill="var(--on-surface)" font-family="var(--font-label)" font-size="11" font-weight="600">2.5% (大幅低下)</text>
+
+                <!-- Annotation Footer inside SVG -->
+                <text x="10" y="214" fill="var(--on-surface-variant)" font-family="var(--font-body)" font-size="11">
+                  対象: Bitcoin, Ethereum (PQCプリコンパイル仮定), Avalanche C-Chain, Algorand ／ Ethereum未確認送金の横取り窓 τ ≒ 約9分 (12秒スロット)
+                </text>
+              </svg>
+            </div>
+          </section>
+
+          <!-- Panel 2: Smart Contract Standards Table -->
+          <section class="bench-panel">
+            <div class="bench-panel-head">
+              <span class="mono-code">CONTRACT &amp; TOKEN STANDARDS</span>
+              <h3 class="section-title">スマートコントラクト主要用途・標準規格一覧</h3>
+            </div>
+            <div class="table-wrap">
+              <table class="carbon-table">
+                <thead>
+                  <tr>
+                    <th>用途分野</th>
+                    <th>代表的な規格・プロトコル</th>
+                    <th>主な機能・オンチェーン処理</th>
+                    <th>関連用語</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr onclick="selectTermById('fin-ft')">
+                    <td><strong>FT（代替可能トークン）</strong></td>
+                    <td><code>ERC-20</code></td>
+                    <td>残高管理、送金、第三者への支出承認（Approve / TransferFrom）</td>
+                    <td><span class="tag-pill">FT / ERC-20</span></td>
+                  </tr>
+                  <tr onclick="selectTermById('fin-nft')">
+                    <td><strong>NFT（非代替性トークン）</strong></td>
+                    <td><code>ERC-721</code> / <code>ERC-1155</code></td>
+                    <td>個別トークンIDの発行（Mint）、保有者管理、メタデータ連携、ユーティリティ付与</td>
+                    <td><span class="tag-pill">NFT</span></td>
+                  </tr>
+                  <tr onclick="selectTermById('fin-defi')">
+                    <td><strong>DeFi（分散型金融）</strong></td>
+                    <td><code>Uniswap</code> / <code>Aave</code></td>
+                    <td>AMM（自動マーケットメーカー）によるスワップ、流動性プール、貸付・借入</td>
+                    <td><span class="tag-pill">DeFi / DEX</span></td>
+                  </tr>
+                  <tr onclick="selectTermById('gov-dao')">
+                    <td><strong>ガバナンス / DAO</strong></td>
+                    <td><code>Governor</code> / <code>Timelock</code></td>
+                    <td>提案の提出、トークン保有者による投票、可決後の遅延自動オンチェーン実行</td>
+                    <td><span class="tag-pill">DAO</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Panel 3: Stablecoin 5-Dimension Comparison -->
+          <section class="bench-panel">
+            <div class="bench-panel-head">
+              <span class="mono-code">STABLECOIN ARCHITECTURE &amp; POLICY</span>
+              <h3 class="section-title">主要ステーブルコインの類型・国際比較枠組み</h3>
+            </div>
+            <div class="table-wrap">
+              <table class="carbon-table">
+                <thead>
+                  <tr>
+                    <th>比較対象 / 類型</th>
+                    <th>価値裏付・設計構造</th>
+                    <th>主要銘柄・日本および海外の制度動向</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr onclick="selectTermById('fin-stablecoin')">
+                    <td><strong>デジタルマネー類似型</strong></td>
+                    <td>発行額に見合う預金・国債等の安全資産を準備資産として保有</td>
+                    <td>日本の資金決済法（3号電子決済手段）、米国GENIUS Act、香港での発行検討</td>
+                  </tr>
+                  <tr onclick="selectTermById('fin-stablecoin')">
+                    <td><strong>暗号資産型</strong></td>
+                    <td>価格変動のある暗号資産・コモディティ担保、または数理アルゴリズムで安定化</td>
+                    <td>過剰担保プロトコルやアルゴリズム型ステーブルコイン</td>
+                  </tr>
+                  <tr onclick="selectTermById('fin-major-sc')">
+                    <td><strong>USDC vs USDT（5観点比較）</strong></td>
+                    <td>準備資産の透明性・償還リスク／流動性・マルチチェーン／規制ライセンス／送金コスト／エコシステム</td>
+                    <td>Circle（USDC）とTether（USDT）の対比。国内ではSBI・Startaleの信託型円建て「JPYSC」や「JPYC」が展開</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- Empty State -->
+        <div class="empty-state is-hidden" id="empty-state">
+          <span class="mono-code">NO MATCHING TERMS</span>
+          <h3 class="section-title">条件に一致する専門用語が見つかりませんでした</h3>
+          <p class="masthead-lead">検索キーワードを変更するか、ドメインタブ・視点フィルターをリセットしてください。</p>
+          <button type="button" class="btn-primary" onclick="resetFilters()">すべてのフィルターをリセット</button>
+        </div>
+      </div>
+
+      <!-- Sticky Term Specification Inspector -->
+      <aside class="inspector-pane" id="inspector-pane" aria-label="選択中の用語詳細インスペクター">
+        <div class="inspector-head">
+          <div class="term-card-top">
+            <span class="mono-code" id="insp-id">TERM-SPEC</span>
+            <span class="tag-pill" id="insp-domain-pill">ドメイン</span>
+          </div>
+          <h2 class="inspector-title" id="insp-title">用語を選択してください</h2>
+          <div class="term-title-en" id="insp-en">Select a term to inspect specifications</div>
+        </div>
+
+        <div class="inspector-section">
+          <span class="label-ja">定義・コアメカニズム</span>
+          <p class="inspector-body" id="insp-def"></p>
+        </div>
+
+        <div class="inspector-layer">
+          <span class="mono-code">PROTOCOLS / SPECS / METRICS</span>
+          <p class="inspector-body" id="insp-specs"></p>
+        </div>
+
+        <div class="inspector-section">
+          <span class="label-ja">実務・研究上の文脈と注意点</span>
+          <p class="inspector-body" id="insp-context"></p>
+        </div>
+
+        <div class="inspector-section">
+          <span class="label-ja">関連用語（クリックして遷移）</span>
+          <div class="xref-row" id="insp-xrefs"></div>
+        </div>
+
+        <div class="inspector-actions">
+          <button type="button" class="btn-primary" id="insp-review-btn" onclick="toggleSelectedReviewed()">
+            <i data-lucide="check-square" aria-hidden="true"></i>
+            <span id="insp-review-label">確認済みにマーク</span>
+          </button>
+          <button type="button" class="btn-ghost" onclick="selectNextTerm()">
+            <span>次の用語へ</span>
+            <i data-lucide="arrow-right" aria-hidden="true"></i>
+          </button>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Sources & Methodology Note -->
+    <footer class="site-footer">
+      <span class="mono-code">GROUNDED SOURCES &amp; EDITORIAL SCOPE</span>
+      <p>
+        本解説サイトの用語定義・数値・制度記述は、以下の調査資料・技術仕様書に基づいています：ブロックチェーン・スケーラビリティ包括調査（arXiv: SlimChain・Arbitrum・Lightning Network・ADS）、耐量子暗号とブロックチェーン安全性SoK（arXiv: 鍵露出・スループット2.5–66%試算）、Ethereum Yellow Paper（Shanghai版: Type 2取引・EVMオペコード仕様）、ケンブリッジ・ジャッジ・ビジネススクール（The Merge後の電力・ステートレス検証動向）、東京大学公共政策大学院テクノロジーアセスメント、日本銀行金融研究所ディスカッションペーパー（AIエージェント契約帰属）、金融庁（香港・米国・日本のステーブルコイン規制）、国税庁（暗号資産評価・源泉徴収指針）、フィッシング対策協議会レポート、および国内Web3解説・業界動向資料（2025–2026年）。
+      </p>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    const DOMAIN_META = [
+      { id: `all`, label: `すべて`, code: `ALL` },
+      { id: `infra`, label: `1. 基盤・台帳`, code: `INFRA` },
+      { id: `scaling`, label: `2. 合意形成・L2`, code: `SCALING` },
+      { id: `dev`, label: `3. 開発・EVM`, code: `DEV` },
+      { id: `finance`, label: `4. トークン・DeFi・RWA`, code: `FINANCE` },
+      { id: `security`, label: `5. セキュリティ・耐量子`, code: `SECURITY` },
+      { id: `governance`, label: `6. DAO・AI・法規制`, code: `POLICY` }
+    ];
+
+    const TERMS = [
+      /* 1. 基盤・台帳 (infra) */
+      {
+        id: `inf-web3`,
+        code: `INF-01`,
+        domain: `infra`,
+        level: `基礎概念`,
+        title: `Web3（ウェブスリー）`,
+        en: `Web3 / Decentralized Web`,
+        reading: `うぇぶすりー`,
+        specs: `基盤: ブロックチェーン / 所有権: ユーザー主権型`,
+        summary: `特定の巨大IT企業（中央管理者）に依存せず、ブロックチェーン技術を用いてユーザー自身がデータや資産の所有権を持つ分散型インターネットの概念。`,
+        context: `従来のプラットフォーム中央集権型モデル（Web2）に対し、投機的ブームを超えて実社会の金融・決済・地域経済インフラへの組み込みフェーズへ移行しています。`,
+        related: [`inf-blockchain`, `dev-dapps`, `gov-did`]
+      },
+      {
+        id: `inf-blockchain`,
+        code: `INF-02`,
+        domain: `infra`,
+        level: `基礎概念`,
+        title: `ブロックチェーン / 分散型台帳技術`,
+        en: `Blockchain / Distributed Ledger Technology (DLT)`,
+        reading: `ぶろっくちぇーん`,
+        specs: `構成式: P2Pネットワーク(分散型) × 狭義ブロックチェーン(台帳)`,
+        summary: `一定時間ごとの取引を「ブロック」に格納し、暗号技術で鎖のように連結してネットワーク上の複数ノードで同期・分散管理する改ざん耐性の高い台帳技術。`,
+        context: `2008年にSatoshi Nakamotoの論文でビットコインの構想が提示され、2009年に運用開始。従来一組織が担っていた情報管理を参加者全体で共有・検証します。`,
+        related: [`inf-p2p`, `inf-block`, `scl-consensus`]
+      },
+      {
+        id: `inf-p2p`,
+        code: `INF-03`,
+        domain: `infra`,
+        level: `基礎概念`,
+        title: `P2Pネットワーク`,
+        en: `Peer-to-Peer Network`,
+        reading: `ぴーとぅーぴーねっとわーく`,
+        specs: `特徴: 中央サーバー不在 / 対等ノード間通信`,
+        summary: `特定の管理サーバーが存在せず、ネットワークに参加している各端末（ノード）が対等な立場で直接情報をやり取りし、台帳を共有・維持するネットワーク構造。`,
+        context: `ノード間のコンセンサスにより最新ブロックが承認・共有され、単一障害点を持たない堅牢性を生み出します。`,
+        related: [`inf-node`, `inf-zerodowntime`, `inf-blockchain`]
+      },
+      {
+        id: `inf-node`,
+        code: `INF-04`,
+        domain: `infra`,
+        level: `基礎概念`,
+        title: `ノード`,
+        en: `Node`,
+        reading: `のーど`,
+        specs: `役割: 台帳保持・取引伝播・検証`,
+        summary: `ブロックチェーンのP2Pネットワークに参加している個々のコンピューター端末やクライアントソフトウェアを指します。`,
+        context: `各ノードは公開鍵暗号方式によるセキュリティの下で自由にトランザクションを発行・検証し、ネットワーク全体の整合性を維持します。`,
+        related: [`inf-p2p`, `inf-rpc`, `scl-pos`]
+      },
+      {
+        id: `inf-publicchain`,
+        code: `INF-05`,
+        domain: `infra`,
+        level: `基礎概念`,
+        title: `パブリックチェーン（vs プライベート・コンソーシアム）`,
+        en: `Public / Private / Consortium Chain`,
+        reading: `ぱぶりっくちぇーん`,
+        specs: `代表例: Bitcoin, Ethereum, Solana`,
+        summary: `管理者が存在せず誰でも自由に参加・閲覧・検証できる透明性の高いブロックチェーン。特定組織管理のプライベート型や複数企業連携のコンソーシアム型と対比される。`,
+        context: `国内ステーブルコイン「JPYSC」なども、取引所口座内先行提供から規制環境整備後にパブリックチェーン上の流通へ移行する計画が採られています。`,
+        related: [`scl-l1`, `fin-major-sc`, `inf-onchain`]
+      },
+      {
+        id: `inf-tx`,
+        code: `INF-06`,
+        domain: `infra`,
+        level: `開発・プロトコル`,
+        title: `トランザクション`,
+        en: `Transaction (EVM Type 2)`,
+        reading: `とらんざくしょん`,
+        specs: `条件: maxPriorityFeePerGas ≤ maxFeePerGas (Tm > Tf) / nonce + 1`,
+        summary: `ブロックチェーン上で行われる送金やコントラクト実行などの各取引。イーサリアムでは実行開始時に送信者nonceが1増加し、前払いガス代が残高から差し引かれる。`,
+        context: `Ethereum Yellow Paperでは、有効なトランザクションの計算結果は決定論的であり、この段階以降に「無効なトランザクション」状態は生じないと定義されています。`,
+        related: [`inf-block`, `dev-gas`, `dev-evm`]
+      },
+      {
+        id: `inf-block`,
+        code: `INF-07`,
+        domain: `infra`,
+        level: `基礎概念`,
+        title: `ブロック`,
+        en: `Block`,
+        reading: `ぶろっく`,
+        specs: `格納内容: 一定時間ごとの全トランザクション・前ブロック参照`,
+        summary: `一定時間ごとに生成される、その時間内に発生した全トランザクション情報をまとめた台帳の構成単位。`,
+        context: `P2Pネットワークでの合意形成を経て既存のブロックへ連結され、ブロードキャストを通じて全ノードに共有されます。`,
+        related: [`inf-tx`, `inf-blockchain`, `scl-consensus`]
+      },
+      {
+        id: `inf-zerodowntime`,
+        code: `INF-08`,
+        domain: `infra`,
+        level: `基礎概念`,
+        title: `ゼロダウンタイム`,
+        en: `Zero Downtime`,
+        reading: `ぜろだうんたいむ`,
+        specs: `性質: 24時間365日無停止稼働`,
+        summary: `中央サーバーのメンテナンスや単一拠点の障害によるシステム停止を起こさず、P2Pネットワーク全体で常時稼働し続ける性質。`,
+        context: `RWAやDeFiが目指す「24時間365日の金融取引」を支えるインフラ特性です。`,
+        related: [`inf-p2p`, `fin-rwa`]
+      },
+      {
+        id: `inf-testnet`,
+        code: `INF-09`,
+        domain: `infra`,
+        level: `開発・プロトコル`,
+        title: `テストネット`,
+        en: `Testnet`,
+        reading: `てすとねっと`,
+        specs: `対比: メインネット (本番網) ／ ガス代コスト: 不要`,
+        summary: `本番のブロックチェーン（メインネット）を模倣した開発者向けの実験用ネットワーク。実資産を消費せずスマートコントラクトの動作検証が可能。`,
+        context: `FoundryやHardhatなどのローカル環境での検証と合わせて、本番デプロイ前の統合テストに使用されます。`,
+        related: [`dev-frameworks`, `dev-deploy`, `dev-gas`]
+      },
+      {
+        id: `inf-rpc`,
+        code: `INF-10`,
+        domain: `infra`,
+        level: `開発・プロトコル`,
+        title: `RPC / RPCノード`,
+        en: `Remote Procedure Call / RPC Node`,
+        reading: `あーるぴーしーのーど`,
+        specs: `役割: dApps・CLI ⇄ ブロックチェーン間の通信窓口`,
+        summary: `dAppsやフロントエンド（React等）、CLIツールがEthereumやSolanaなどのネットワークと通信してデータを読み書きするためのAPI窓口ノード。`,
+        context: `Web3スタックにおいて、インフラ自体がアプリケーションのセキュリティ前提の一部となるため、信頼性とスケーラビリティの境界設計が重要です。`,
+        related: [`inf-node`, `dev-abi`, `dev-dapps`]
+      },
+      {
+        id: `inf-onchain`,
+        code: `INF-11`,
+        domain: `infra`,
+        level: `金融・ビジネス`,
+        title: `オンチェーン分析`,
+        en: `On-chain Analysis`,
+        reading: `おんちぇーんぶんせき`,
+        specs: `対象: 公開取引履歴・ウォレット間資金移動・大口保有者動向`,
+        summary: `パブリックブロックチェーン上に直接記録されている公開台帳データを追跡・集計し、市場動向や資金フロー、リスクを分析する手法。`,
+        context: `暗号資産における露出公開鍵の残高推移（例：約92万BTCの未使用アドレス移動）の把握などにも活用されます。`,
+        related: [`inf-publicchain`, `sec-crypto-sig`, `fin-crypto`]
+      },
+
+      /* 2. 合意形成・L2 (scaling) */
+      {
+        id: `scl-consensus`,
+        code: `SCL-01`,
+        domain: `scaling`,
+        level: `基礎概念`,
+        title: `コンセンサスアルゴリズム`,
+        en: `Consensus Algorithm`,
+        reading: `こんせんさすあるごりずむ`,
+        specs: `代表方式: PoW (Proof of Work) / PoS (Proof of Stake)`,
+        summary: `中央管理者がいないブロックチェーン上で、取引データの正しさについて参加者ノード同士が合意形成を行うためのルールと手順。`,
+        context: `採用方式によって、ネットワークの耐改ざん性・処理速度・電力消費量が大きく変化します。`,
+        related: [`scl-pow`, `scl-pos`, `scl-51attack`]
+      },
+      {
+        id: `scl-pow`,
+        code: `SCL-02`,
+        domain: `scaling`,
+        level: `基礎概念`,
+        title: `PoW と マイニング（採掘）`,
+        en: `Proof of Work / Mining`,
+        reading: `ぷるーふおぶわーく / まいにんぐ`,
+        specs: `採用: Bitcoin / 試算: 半減期後採掘コスト 12.4万ドル (現難易度例)`,
+        summary: `膨大な計算処理（ハッシュ計算競争）によってブロック生成の正当性を証明し、報酬を得るコンセンサス方式と採掘作業。`,
+        context: `高いセキュリティと分散性を担保する一方、消費電力の大きさや半減期に伴う採掘コスト上昇が経済性の論点となります。`,
+        related: [`scl-consensus`, `scl-pos`, `scl-51attack`]
+      },
+      {
+        id: `scl-pos`,
+        code: `SCL-03`,
+        domain: `scaling`,
+        level: `基礎概念`,
+        title: `PoS と バリデーター`,
+        en: `Proof of Stake / Validator`,
+        reading: `ぷるーふおぶすてーく / ばりでーたー`,
+        specs: `採用: Ethereum (12秒スロット) / 署名: BLS署名集約`,
+        summary: `ネットワークに暗号資産をステーク（預託）したバリデーター（検証者ノード）がブロックの検証・承認を担う省電力な合意形成方式。`,
+        context: `イーサリアムはThe Merge以降PoSへ移行し電力消費を劇的に削減しました。バリデーターはデポジット時からBLS公開鍵を公開します。`,
+        related: [`scl-client`, `sec-crypto-sig`, `fin-yield`]
+      },
+      {
+        id: `scl-client`,
+        code: `SCL-04`,
+        domain: `scaling`,
+        level: `開発・プロトコル`,
+        title: `コンセンサスクライアント / 実行クライアント`,
+        en: `Consensus Client & Execution Client`,
+        reading: `こんせんさすくらいあんと`,
+        specs: `動作: 実行クライアントとペア稼働しPoS合意を検証`,
+        summary: `イーサリアム等のPoSノードにおいて、どのブロックが正当なチェーンかという合意形成を管理・検証するソフトウェア（コンセンサスクライアント）と取引実務を処理するソフトウェア。`,
+        context: `2つのクライアントがペアで動作することで、プロトコルの番人としての安全性と実行レイヤーの分離を実現しています。`,
+        related: [`scl-pos`, `dev-evm`, `inf-node`]
+      },
+      {
+        id: `scl-51attack`,
+        code: `SCL-05`,
+        domain: `scaling`,
+        level: `基礎概念`,
+        title: `51%攻撃`,
+        en: `51% Attack`,
+        reading: `ごじゅういちぱーせんとこうげき`,
+        specs: `条件: 過半数の計算力またはステーク量の掌握`,
+        summary: `悪意ある単一主体または集団がネットワーク全体の過半数のハッシュレートやステーク量を支配し、取引の無効化や二重支払いを引き起こす攻撃。`,
+        context: `ネットワーク参加者・分散度が増すほど実行コストが指数的に増大し、実質的な抑止力となります。`,
+        related: [`scl-pow`, `scl-pos`, `scl-consensus`]
+      },
+      {
+        id: `scl-scalability`,
+        code: `SCL-06`,
+        domain: `scaling`,
+        level: `基礎概念`,
+        title: `スケーラビリティ`,
+        en: `Scalability`,
+        reading: `すけーらびりてぃ`,
+        specs: `課題: 処理遅延・ガス代高騰へのシステム耐久性`,
+        summary: `利用者や取引件数の急増に対して、処理性能の低下や手数料高騰を抑えながらシステムを拡張できる耐久性・普及可能性。`,
+        context: `L1単体での処理限界を補うため、ロールアップやオフチェーンチャネル、シャーディング、ステートレス検証など多角的な研究が進んでいます。`,
+        related: [`scl-l1`, `scl-l2`, `scl-rollup`]
+      },
+      {
+        id: `scl-l1`,
+        code: `SCL-07`,
+        domain: `scaling`,
+        level: `基礎概念`,
+        title: `レイヤー1（L1）`,
+        en: `Layer 1 (Base Blockchain)`,
+        reading: `れいやーわん`,
+        specs: `代表例: Ethereum, Bitcoin, Solana, Avalanche, Sui`,
+        summary: `すべてのトランザクションの最終的な合意形成とセキュリティ担保を担う基盤ブロックチェーンそのもの。`,
+        context: `セキュリティと分散性の土台を提供する一方、全ノードでの検証が必要なため処理能力の上限が課題となりやすく、L2との役割分担が進んでいます。`,
+        related: [`scl-l2`, `inf-publicchain`, `scl-scalability`]
+      },
+      {
+        id: `scl-l2`,
+        code: `SCL-08`,
+        domain: `scaling`,
+        level: `基礎概念`,
+        title: `レイヤー2（L2）`,
+        en: `Layer 2 / Off-chain Scaling Network`,
+        reading: `れいやーつー`,
+        specs: `代表例: Arbitrum, Optimism, Base, Soneium`,
+        summary: `L1の処理混雑やガス代高騰を解決するため、L1の外側（オフチェーン領域）に構築され、取引を高速・低コストに処理する拡張ネットワーク。`,
+        context: `DeFiやdAppsのユーザー体験を大幅に改善し、企業開発の独自チェーン（BaseやソニーのSoneium等）の主流基盤となっています。`,
+        related: [`scl-rollup`, `scl-l1`, `scl-stateless`]
+      },
+      {
+        id: `scl-rollup`,
+        code: `SCL-09`,
+        domain: `scaling`,
+        level: `開発・プロトコル`,
+        title: `ロールアップ`,
+        en: `Rollup`,
+        reading: `ろーるあっぷ`,
+        specs: `方式: 大量取引のL2集約処理 → 結果/証明をL1へ一括記録`,
+        summary: `現在最も主流のL2技術。多数のトランザクションをL2側で高速に処理・圧縮し、その結果データだけをL1にまとめて書き込むことでL1のセキュリティを継承する。`,
+        context: `L1の記録領域を節約しつつ、トランザクション単価の劇的な引き下げを実現します。`,
+        related: [`scl-l2`, `scl-stateless`, `dev-gas`]
+      },
+      {
+        id: `scl-lightning`,
+        code: `SCL-10`,
+        domain: `scaling`,
+        level: `開発・プロトコル`,
+        title: `ペイメントチャネル / Lightning Network`,
+        en: `Payment Channel / Lightning Network`,
+        reading: `らいとにんぐねっとわーく`,
+        specs: `オンチェーン通信: チャネル開設・閉鎖・紛争仲裁時のみ`,
+        summary: `Poonらが提案したマイクロペイメントチャネル網。通常取引はP2Pオフチェーンで即時決済し、開設・閉鎖および紛争時の仲裁のみL1（Bitcoin）を利用する。`,
+        context: `紛争時にL1の公正な仲裁が働く経済的インセンティブ設計により、オフチェーンでの不正を抑止しつつスケーリングを達成します。`,
+        related: [`scl-l2`, `scl-scalability`, `scl-l1`]
+      },
+      {
+        id: `scl-stateless`,
+        code: `SCL-11`,
+        domain: `scaling`,
+        level: `先端研究・法規制`,
+        title: `ステートレス検証・インターチェーン実行`,
+        en: `Stateless Verification / SlimChain / Arbitrum VM / ADS`,
+        reading: `すてーとれすけんしょう`,
+        specs: `手法: 状態ハッシュ・対数サイズ証明のみオンチェーン保持`,
+        summary: `SlimChainやハイブリッドストレージ（ADS）、Arbitrumのように、台帳状態やVM実行プロセスをチェーン外（インターチェーン）へ委譲し、オンチェーンには状態コミットメント（ハッシュ値等）のみを保持する設計。`,
+        context: `Arbitrumでは不正発生時にチャレンジ型プロトコルで検証・罰則を適用します。EthereumのThe Merge後の将来課題としてもハードウェア効率とステートレス検証が注目されています。`,
+        related: [`scl-rollup`, `scl-l2`, `scl-scalability`]
+      },
+      {
+        id: `scl-interop`,
+        code: `SCL-12`,
+        domain: `scaling`,
+        level: `開発・プロトコル`,
+        title: `インターオペラビリティ（相互運用性）`,
+        en: `Interoperability`,
+        reading: `いんたーおぺらびりてぃ`,
+        specs: `目的: 異種ブロックチェーン間の資産・データシームレス連携`,
+        summary: `Ethereum、Solana、各種L2など異なるブロックチェーン同士が、互いにデータやトークン資産を安全かつシームレスにやり取りできる性質。`,
+        context: `マルチチェーン化が進む現代のWeb3開発において、分断された流動性やUXを統合する最重要テーマの一つです。`,
+        related: [`scl-l1`, `scl-l2`, `fin-crossborder`]
+      },
+
+      /* 3. 開発・EVM (dev) */
+      {
+        id: `dev-contract`,
+        code: `DEV-01`,
+        domain: `dev`,
+        level: `基礎概念`,
+        title: `スマートコントラクト`,
+        en: `Smart Contract`,
+        reading: `すまーとこんとらくと`,
+        specs: `特性: 改ざん耐性・透明性・トラストレス自動実行・決定論的動作`,
+        summary: `ブロックチェーン上にデプロイされ、あらかじめ記述された条件が満たされた際に仲介者なしで自律的・決定論的に実行されるプログラム（略称：コントラクト）。`,
+        context: `入力と状態が同じであれば誰がいつ実行しても同一結果を返します。FT/NFT、DeFi、DAOなどあらゆるdAppsの心臓部です。`,
+        related: [`dev-evm`, `dev-deploy`, `dev-dapps`]
+      },
+      {
+        id: `dev-evm`,
+        code: `DEV-02`,
+        domain: `dev`,
+        level: `開発・プロトコル`,
+        title: `EVM と オペコード`,
+        en: `Ethereum Virtual Machine & Opcodes`,
+        reading: `いーぶいえむ / おぺこーど`,
+        specs: `命令例: 0x3c EXTCODECOPY / 0x3d RETURNDATASIZE / 0x3e RETURNDATACOPY`,
+        summary: `イーサリアム上でスマートコントラクトのバイトコードを実行する決定論的仮想マシンと、そのスタック・メモリ操作を定義する低レベル命令群。`,
+        context: `Ethereum Yellow Paper（Shanghai版）で厳密に仕様化されており、ガス消費計算のもとで世界中の全ノードが同一の状態遷移を再現します。`,
+        related: [`dev-contract`, `inf-tx`, `dev-gas`]
+      },
+      {
+        id: `dev-langs`,
+        code: `DEV-03`,
+        domain: `dev`,
+        level: `開発・プロトコル`,
+        title: `スマートコントラクト開発言語`,
+        en: `Solidity / Vyper / Rust / Move`,
+        reading: `そりでぃてぃ / むーぶ`,
+        specs: `EVM系: Solidity, Vyper ／ Solana・NEAR: Rust ／ Aptos・Sui: Move`,
+        summary: `ブロックチェーン上で動作するスマートコントラクトを記述するためのプログラミング言語群。対象VMのアーキテクチャに応じて使い分けられる。`,
+        context: `EVMエコシステムではSolidityが圧倒的主流ですが、非EVM系の高速L1ではメモリ安全性や並列実行に優れたRustやMoveが採用されています。`,
+        related: [`dev-contract`, `dev-evm`, `dev-frameworks`]
+      },
+      {
+        id: `dev-deploy`,
+        code: `DEV-04`,
+        domain: `dev`,
+        level: `開発・プロトコル`,
+        title: `デプロイ`,
+        en: `Deploy`,
+        reading: `でぷろい`,
+        specs: `操作: バイトコード書き込み → 一意のコントラクトアドレス発行`,
+        summary: `コンパイル済みのスマートコントラクト（バイトコード）をブロックチェーン上に書き込み、ネットワーク上で一意に識別されるアドレスを取得する操作。`,
+        context: `一度メインネットへデプロイされるとコードの変更・改ざんが極めて困難になるため、事前のテストと監査が不可欠です。`,
+        related: [`dev-contract`, `inf-testnet`, `sec-audit`]
+      },
+      {
+        id: `dev-abi`,
+        code: `DEV-05`,
+        domain: `dev`,
+        level: `開発・プロトコル`,
+        title: `ABI`,
+        en: `Application Binary Interface`,
+        reading: `えーびーあい`,
+        specs: `連携: Reactフロントエンド (Ethers.js / Viem) ⇄ コントラクト`,
+        summary: `Webフロントエンドや外部アプリケーションからスマートコントラクトの関数を呼び出し、引数・戻り値をバイナリ形式と相互変換するためのインターフェース定義。`,
+        context: `Web3スタックにおいて、ウォレット署名とRPC通信を通じてコントラクト機能をUIへ接続する必須の橋渡し定義です。`,
+        related: [`inf-rpc`, `dev-dapps`, `dev-contract`]
+      },
+      {
+        id: `dev-frameworks`,
+        code: `DEV-06`,
+        domain: `dev`,
+        level: `開発・プロトコル`,
+        title: `Web3開発フレームワーク`,
+        en: `Foundry / Hardhat / Truffle / Ganache`,
+        reading: `ふぁうんどりー / はーどはっと`,
+        specs: `用途: コンパイル・ローカルチェーン模擬・自動テスト・デプロイ自動化`,
+        summary: `スマートコントラクトの記述・ビルド・単体テスト・デプロイを一貫して行うための開発者向けツールチェーン群。`,
+        context: `ローカル環境で高速にブロックチェーンを再現し、ガス最適化やエッジケースの検証を効率的に行います。`,
+        related: [`dev-langs`, `inf-testnet`, `dev-deploy`]
+      },
+      {
+        id: `dev-gas`,
+        code: `DEV-07`,
+        domain: `dev`,
+        level: `基礎概念`,
+        title: `ガス代（Gas Fee）`,
+        en: `Gas Fee`,
+        reading: `がすだい`,
+        specs: `計算式: 利用可能ガス g = Tg − g0 (供給上限 Tg − 初期コスト g0)`,
+        summary: `ブロックチェーン上でトランザクション送信やスマートコントラクトの計算リソースを消費する際に、ネットワークへ支払う手数料。`,
+        context: `スパム取引や無限ループ攻撃を防ぐ経済的抑止力として機能しますが、混雑時の高騰がL2導入やガスレス決済普及の背景となりました。`,
+        related: [`inf-tx`, `dev-gasless`, `scl-l2`]
+      },
+      {
+        id: `dev-gasless`,
+        code: `DEV-08`,
+        domain: `dev`,
+        level: `金融・ビジネス`,
+        title: `ガスレス決済`,
+        en: `Gasless Transaction`,
+        reading: `がすれすけっさい`,
+        specs: `仕組み: ユーザーが支払うガス代をサービス運営企業等が裏側で肩代わり`,
+        summary: `本来ユーザーが暗号資産で負担すべきガス代を、サービス提供事業者などが代行負担することで、暗号資産を持たないユーザーでも利用可能にする仕組み。`,
+        context: `一般的なWeb2アプリと同等の滑らかなユーザー体験を実現し、商用サービスへのマスアダプションを後押しします。`,
+        related: [`dev-gas`, `dev-dapps`, `sec-wallet`]
+      },
+      {
+        id: `dev-dapps`,
+        code: `DEV-09`,
+        domain: `dev`,
+        level: `基礎概念`,
+        title: `dApps（分散型アプリケーション）`,
+        en: `Decentralized Applications`,
+        reading: `だっぷす`,
+        specs: `スタック: React/JSフロント + RPC + ウォレット署名 + コントラクト`,
+        summary: `中央集権的な単一管理者を置かず、ブロックチェーンとスマートコントラクトをバックエンド基盤として稼働する分散型アプリケーション。`,
+        context: `日本市場でも規制緩和を経て、投機目的ではない実用的な「キラーdApps」の創出へ焦点が移行しています。`,
+        related: [`dev-contract`, `inf-rpc`, `dev-abi`]
+      },
+
+      /* 4. トークン・DeFi・RWA (finance) */
+      {
+        id: `fin-crypto`,
+        code: `FIN-01`,
+        domain: `finance`,
+        level: `基礎概念`,
+        title: `暗号資産（仮想通貨）`,
+        en: `Cryptocurrency`,
+        reading: `あんごうしさん`,
+        specs: `代表例: Bitcoin (BTC), Ethereum (ETH) ／ 性質: 国家強制力を持たないデジタル通貨`,
+        summary: `ブロックチェーン上で発行・取引され、国家による法定通貨の信用とは独立してP2Pネットワーク上で管理される電子的価値データ。`,
+        context: `2026年現在、単なる投機対象から機関投資家が保有する戦略資産や国際決済インフラの一部へと成熟が進んでいます。`,
+        related: [`fin-ft`, `fin-stablecoin`, `gov-regulation`]
+      },
+      {
+        id: `fin-ft`,
+        code: `FIN-02`,
+        domain: `finance`,
+        level: `開発・プロトコル`,
+        title: `FT（代替可能トークン）と ERC-20`,
+        en: `Fungible Token / ERC-20`,
+        reading: `えふてぃー / いーあーるしーにじゅう`,
+        specs: `主要機能: 残高管理・送金・承認 (Approve / TransferFrom)`,
+        summary: `1枚1枚が同じ価値を持ち互いに交換可能なトークン、およびイーサリアム上で標準化された代替可能トークン規格（ERC-20）。`,
+        context: `ガバナンストークンやステーブルコイン、DeFi流動性トークンなど、あらゆる可分デジタル資産の基礎規格として機能しています。`,
+        related: [`fin-nft`, `dev-contract`, `fin-defi`]
+      },
+      {
+        id: `fin-nft`,
+        code: `FIN-03`,
+        domain: `finance`,
+        level: `基礎概念`,
+        title: `NFT と ユーティリティNFT`,
+        en: `Non-Fungible Token (ERC-721 / ERC-1155)`,
+        reading: `えぬえふてぃー`,
+        specs: `機能: 固有ID発行 (Mint)・保有者管理・メタデータ連携`,
+        summary: `デジタルデータに唯一無二の証明書を付与できる非代替性トークン。近年は鑑賞用アートだけでなく、入場券や特典・地域貢献可視化を伴うユーティリティNFTへ拡大。`,
+        context: `地方自治体の関係人口拡大やデジタル市民証、実績証明（CareerChain等）としての社会実装が進んでいます。`,
+        related: [`fin-ft`, `gov-token-econ`, `dev-contract`]
+      },
+      {
+        id: `fin-stablecoin`,
+        code: `FIN-04`,
+        domain: `finance`,
+        level: `金融・ビジネス`,
+        title: `ステーブルコイン（2類型）`,
+        en: `Stablecoin (Fiat-backed vs Crypto-backed)`,
+        reading: `すてーぶるこいん`,
+        specs: `類型: ①デジタルマネー類似型(預金・国債裏付) ②暗号資産型(変動資産担保・数理式)`,
+        summary: `米ドルや日本円などの法定通貨・現物資産と1:1等の価値で連動（ペッグ）するよう設計され、価格変動を抑えた決済・送金向け暗号資産。`,
+        context: `裏付資産を預金・国債で保有する「デジタルマネー類似型」が国内外の法制度整備の中心となっています。`,
+        related: [`fin-major-sc`, `fin-crossborder`, `gov-regulation`]
+      },
+      {
+        id: `fin-major-sc`,
+        code: `FIN-05`,
+        domain: `finance`,
+        level: `金融・ビジネス`,
+        title: `主要ステーブルコイン（USDC / USDT / JPYSC / JPYC）`,
+        en: `USDC / USDT / JPYSC / JPYC`,
+        reading: `ゆーえすでぃーしー / じぇいぴーわいえすしー`,
+        specs: `比較5観点: 信用性・流動性・規制体制・手数料構造・エコシステム`,
+        summary: `米ドル連動型のUSDC（Circle社）やUSDT（Tether社）、日本円連動型のJPYCやSBI・Startaleによる国内初信託型「JPYSC」などの主要銘柄群。`,
+        context: `準備資産の透明性や償還リスク、マルチチェーン対応状況、各国のライセンス規制対応によって実務上の使い分けがなされます。`,
+        related: [`fin-stablecoin`, `fin-crossborder`, `gov-regulation`]
+      },
+      {
+        id: `fin-defi`,
+        code: `FIN-06`,
+        domain: `finance`,
+        level: `金融・ビジネス`,
+        title: `DeFi（分散型金融）と TradFi`,
+        en: `Decentralized Finance vs Traditional Finance`,
+        reading: `でぃーふぁい / とらっどふぁい`,
+        specs: `代表例: Uniswap, Aave, Ostium ／ 対比: 銀行・証券等の伝統的金融 (TradFi)`,
+        summary: `銀行や証券会社などの中央集権的な仲介者を挟まず、スマートコントラクトによって貸付・借入・交換等を自動実行する金融エコシステム。`,
+        context: `TradFi（伝統的金融）企業がWeb3カンファレンスやRWA市場へ参画するなど、両者の融合と相互補完が急速に進んでいます。`,
+        related: [`fin-dex`, `fin-rwa`, `dev-contract`]
+      },
+      {
+        id: `fin-dex`,
+        code: `FIN-07`,
+        domain: `finance`,
+        level: `開発・プロトコル`,
+        title: `DEX（分散型取引所）と AMM`,
+        en: `Decentralized Exchange / Automated Market Maker`,
+        reading: `でっくす / えーえむえむ`,
+        specs: `方式: 流動性プール × 自動価格決定アルゴリズム (Uniswap型)`,
+        summary: `企業管理者を置かずスマートコントラクト上でユーザー同士が直接暗号資産を交換できる取引所。多くのDEXは板取引ではなくAMM（自動マーケットメーカー）で価格算出する。`,
+        context: `RWAのパーペチュアルDEX（Ostium等）のように、現実世界資産のデリバティブ取引を分散型で提供する事例も登場しています。`,
+        related: [`fin-defi`, `fin-ft`, `fin-rwa`]
+      },
+      {
+        id: `fin-rwa`,
+        code: `FIN-08`,
+        domain: `finance`,
+        level: `金融・ビジネス`,
+        title: `RWA（現実世界資産）`,
+        en: `Real World Assets`,
+        reading: `あーるだぶりゅーえー`,
+        specs: `対象: 不動産・米国債・ゴールド・美術品・車両・農産物`,
+        summary: `現実世界に存在する有形・無形の伝統的資産をブロックチェーン上でトークン化し、小口投資や24時間365日のオンチェーン取引を可能にする仕組み。`,
+        context: `利回りのある国債や不動産などをオンチェーン化する潮流は、実体経済とWeb3を接続する最重要トレンドとなっています。`,
+        related: [`fin-defi`, `inf-zerodowntime`, `fin-stablecoin`]
+      },
+      {
+        id: `fin-crossborder`,
+        code: `FIN-09`,
+        domain: `finance`,
+        level: `金融・ビジネス`,
+        title: `クロスボーダー決済`,
+        en: `Cross-border Payment`,
+        reading: `くろすぼーだーけっさい`,
+        specs: `効果: 従来の国際送金 (高手数料・数日所要) → 低コスト・即時決済へ`,
+        summary: `ブロックチェーンとステーブルコインを活用し、複数の中継銀行を介さずに国境を越えて低コストかつ即時に資金決済を行う仕組み。`,
+        context: `金融庁も、バイ・デザインでグローバルなステーブルコインによるクロスボーダー送金の機会を活かす国際一貫規制の必要性を指摘しています。`,
+        related: [`fin-stablecoin`, `fin-major-sc`, `gov-regulation`]
+      },
+      {
+        id: `fin-yield`,
+        code: `FIN-10`,
+        domain: `finance`,
+        level: `金融・ビジネス`,
+        title: `ステーキング・レンディング・ロスカット`,
+        en: `Staking / Lending / Loss Cut`,
+        reading: `すてーきんぐ / れんでぃんぐ / ろすかっと`,
+        specs: `機能: 検証預託報酬 (Staking)・貸付利回り (Lending)・強制決済 (Loss Cut)`,
+        summary: `資産をネットワーク検証に預けて報酬を得るステーキング、保有資産を貸し出すレンディング、レバレッジ取引で損失拡大を防ぐ強制決済ロスカットの取引概念群。`,
+        context: `国内暗号資産取引所でもレンディングやステーキングの運用サービスが広がる一方、レバレッジ取引ではロスカット連鎖による急落リスク管理が求められます。`,
+        related: [`scl-pos`, `fin-defi`, `fin-crypto`]
+      },
+
+      /* 5. セキュリティ・耐量子 (security) */
+      {
+        id: `sec-crypto-sig`,
+        code: `SEC-01`,
+        domain: `security`,
+        level: `開発・プロトコル`,
+        title: `公開鍵暗号・デジタル署名（ECDSA / BLS）`,
+        en: `Public-Key Cryptography / ECDSA & BLS Signatures`,
+        reading: `こうかいかぎあんごう / でじたるしょめい`,
+        specs: `Ethereum EOA: 初回送金時にECDSA公開鍵露出 ／ PoSバリデーター: デポジット時からBLS公開鍵露出`,
+        summary: `秘密鍵によるデジタル署名と公開鍵による検証で取引の正当性を証明する暗号基盤。Ethereumのアカウントモデルは同一署名鍵を反復利用する傾向がある。`,
+        context: `Bitcoinのハッシュ化出力と異なり、一度でも送金したEOAやデポジット済みバリデーターは公開鍵がチェーン上に露出するため、長期的安全性の設計が問われます。`,
+        related: [`sec-pqc`, `sec-wallet`, `scl-pos`]
+      },
+      {
+        id: `sec-wallet`,
+        code: `SEC-02`,
+        domain: `security`,
+        level: `基礎概念`,
+        title: `ウォレット`,
+        en: `Crypto Wallet`,
+        reading: `うぉれっと`,
+        specs: `代表例: MetaMask・通信キャリア連携ウォレット ／ 役割: 鍵管理 + Web3ログインID`,
+        summary: `暗号資産やNFTにアクセスするための秘密鍵・公開鍵を管理する電子財布であり、Web3サービスにログイン・署名するためのIDカードの役割も果たす。`,
+        context: `2026年には国内通信キャリア（KDDI等）による暗号資産ウォレット提供など、一般ユーザーへの普及導線が拡大しています。`,
+        related: [`sec-crypto-sig`, `dev-dapps`, `sec-audit`]
+      },
+      {
+        id: `sec-pqc`,
+        code: `SEC-03`,
+        domain: `security`,
+        level: `先端研究・法規制`,
+        title: `耐量子暗号（PQC）と量子攻撃リスク`,
+        en: `Post-Quantum Cryptography (PQC)`,
+        reading: `たいりょうしあんごう`,
+        specs: `維持率: 現行上限下で 2.5–66% ／ 未確認送金盗難窓 τ ≒ 約9分 (12sスロット)`,
+        summary: `量子コンピュータによるECDSAやBLS署名の解読脅威に耐えうる次世代暗号。ただし署名サイズが大きく、現行のブロック容量やガス上限のまま導入するとスループットが大きく低下する。`,
+        context: `SoK研究では主要7台帳すべてが量子脆弱鍵を露出しており、NISTのPQC規格はいずれもBLS署名集約をネイティブに満たさないため、プロトコル刷新と専用プリミティブが必要と結論づけられています。`,
+        related: [`sec-crypto-sig`, `scl-pos`, `scl-scalability`]
+      },
+      {
+        id: `sec-audit`,
+        code: `SEC-04`,
+        domain: `security`,
+        level: `金融・ビジネス`,
+        title: `スマートコントラクト監査・フィッシング対策`,
+        en: `Security Audit & Anti-Phishing Authentication`,
+        reading: `せきゅりてぃかんさ / ふぃっしんぐたいさく`,
+        specs: `対策領域: 脆弱性監査 (Hashlock等) ／ 認証方式強化 (フィッシング対策協議会WG)`,
+        summary: `デプロイ前のコントラクトコード脆弱性検証（セキュリティ監査）と、ユーザー側で不正署名や認証情報窃取を防ぐフィッシング対策・認証技術。`,
+        context: `オンチェーン取引は原則取り消せないため、コントラクトのバグ対策とフロントエンド・認証レイヤー双方の防御が不可欠です。`,
+        related: [`dev-deploy`, `sec-wallet`, `dev-contract`]
+      },
+
+      /* 6. DAO・AI・法規制 (governance) */
+      {
+        id: `gov-dao`,
+        code: `GOV-01`,
+        domain: `governance`,
+        level: `基礎概念`,
+        title: `DAO（分散型自律組織）`,
+        en: `Decentralized Autonomous Organization`,
+        reading: `だお`,
+        specs: `主要規格: Governor, Timelock ／ 仕組み: 提案提出 → トークン投票 → 自動執行`,
+        summary: `特定の社長や中央管理者を置かず、参加者がスマートコントラクトとガバナンストークン（投票権）を用いて民主的に意思決定・運営する組織形態。`,
+        context: `ソフトウェア開発コミュニティだけでなく、地方の空き家再生や宿泊施設の共同運営など、地方創生ビジネスの現場でも活用が広がっています。`,
+        related: [`gov-token-econ`, `dev-contract`, `fin-ft`]
+      },
+      {
+        id: `gov-token-econ`,
+        code: `GOV-02`,
+        domain: `governance`,
+        level: `金融・ビジネス`,
+        title: `トークンエコノミー`,
+        en: `Token Economy`,
+        reading: `とーくんえこのみー`,
+        specs: `機能: コミュニティ貢献・開発参加へのインセンティブ設計`,
+        summary: `独自のトークンを発行・流通させることで、開発者やユーザーの貢献に対して経済的インセンティブを付与し、自律的に成長する経済圏。`,
+        context: `単なる投機対象ではなく、実事業におけるファン形成や地域経済の活性化モデルとしての設計が重視されています。`,
+        related: [`gov-dao`, `fin-nft`, `fin-ft`]
+      },
+      {
+        id: `gov-did`,
+        code: `GOV-03`,
+        domain: `governance`,
+        level: `基礎概念`,
+        title: `DID（分散型アイデンティティ）`,
+        en: `Decentralized Identity`,
+        reading: `でぃーあいでぃー`,
+        specs: `原則: 巨大テック企業非依存の自己主権型ID・資格証明`,
+        summary: `ユーザーが自身の個人情報・経歴・資格などのアイデンティティを、GoogleやApple等の巨大プラットフォームに依存せず自らブロックチェーン上で管理・証明する仕組み。`,
+        context: `Web3の「データ主権を個人に取り戻す」という理念をID・認証レイヤーで具現化する技術です。`,
+        related: [`inf-web3`, `sec-wallet`, `fin-nft`]
+      },
+      {
+        id: `gov-prediction`,
+        code: `GOV-04`,
+        domain: `governance`,
+        level: `金融・ビジネス`,
+        title: `予測市場`,
+        en: `Prediction Markets`,
+        reading: `よそくしじょう`,
+        specs: `対象: 選挙結果・経済指標・将来イベントの確率可視化`,
+        summary: `将来のイベントの結果に対してトークンを賭けることで、参加者の経済的インセンティブを伴った集合知（予測確率）を可視化する分散型プラットフォーム。`,
+        context: `透明性の高いスマートコントラクト上で決済・精算が行われる実用的なWeb3ツールとして再び注目を集めています。`,
+        related: [`fin-defi`, `dev-contract`, `gov-dao`]
+      },
+      {
+        id: `gov-ai-depin`,
+        code: `GOV-05`,
+        domain: `governance`,
+        level: `先端研究・法規制`,
+        title: `Web3 × AI・DePIN（分散型物理インフラ）`,
+        en: `DePIN / Decentralized GPU & AI Agent Economy`,
+        reading: `でぃーぴん / えーあいけいざいけん`,
+        specs: `応用: 分散GPU融通 (Gonka等)・学習データ著作権証明・AI自律決済`,
+        summary: `AI普及に伴うGPU不足をブロックチェーンで分散融通して解決するDePINや、AI学習データのオンチェーン証明、AIエージェント同士が暗号資産で自律決済する新経済圏。`,
+        context: `WebX 2026等の国際会議でも分散型GPUインフラが主要テーマとなるなど、AIとWeb3の相互補完が加速しています。`,
+        related: [`gov-regulation`, `fin-stablecoin`, `inf-web3`]
+      },
+      {
+        id: `gov-regulation`,
+        code: `GOV-06`,
+        domain: `governance`,
+        level: `先端研究・法規制`,
+        title: `Web3法規制・税制・AI契約帰属（国内外）`,
+        en: `Regulatory Frameworks (PSA / JVCEA / GENIUS Act / NTA / IMES)`,
+        reading: `ほうきせい・ぜいせい`,
+        specs: `日本: 資金決済法(3号電子決済手段)・JVCEA・国税庁評価 ／ 米国: GENIUS Act・Clarity Act`,
+        summary: `日本の資金決済法改正や自主規制団体JVCEA、米国GENIUS Act、香港の発行規制、FSB国際枠組みに加え、国税庁の期末評価・給与源泉徴収指針やAIエージェントの予期せぬ契約帰属（MLAC/DACCモデル準則）を含む制度基盤。`,
+        context: `日本銀行金融研究所の論考では、AIエージェントが自律発注等を行った場合の契約帰属リスク（MLAC第8条・DACCモデル準則第22条2項）が整理され、Web3×AI時代の法規律整備が進んでいます。`,
+        related: [`fin-stablecoin`, `gov-ai-depin`, `fin-crypto`]
+      }
+    ];
+
+    /* State */
+    const state = {
+      domain: `all`,
+      level: `all`,
+      query: ``,
+      viewMode: `cards`,
+      selectedId: `inf-web3`,
+      archVisible: true,
+      reviewedIds: new Set()
+    };
+
+    /* Helpers */
+    function getFilteredTerms() {
+      const q = state.query.trim().toLowerCase();
+      return TERMS.filter(function (t) {
+        if (state.domain === `sec_gov_multi`) {
+          if (t.domain !== `security` && t.domain !== `governance`) return false;
+        } else if (state.domain !== `all` && t.domain !== state.domain) {
+          return false;
+        }
+        if (state.level !== `all` && t.level !== state.level) {
+          return false;
+        }
+        if (q) {
+          const hay = [t.code, t.title, t.en, t.reading, t.specs, t.summary, t.context].join(` `).toLowerCase();
+          if (hay.indexOf(q) === -1) return false;
+        }
+        return true;
+      });
+    }
+
+    function getDomainLabel(domainId) {
+      const found = DOMAIN_META.find(function (d) { return d.id === domainId; });
+      return found ? found.label : domainId;
+    }
+
+    function getTermById(id) {
+      return TERMS.find(function (t) { return t.id === id; }) || null;
+    }
+
+    /* Render Tabs */
+    function renderTabs() {
+      const container = document.getElementById(`domain-tabs`);
+      if (!container) return;
+      container.innerHTML = ``;
+
+      DOMAIN_META.forEach(function (dom) {
+        const count = dom.id === `all`
+          ? TERMS.length
+          : TERMS.filter(function (t) { return t.domain === dom.id; }).length;
+
+        const btn = document.createElement(`button`);
+        btn.type = `button`;
+        btn.className = `tab-btn` + (state.domain === dom.id ? ` is-active` : ``);
+        btn.onclick = function () { selectDomainTab(dom.id); };
+
+        const labelSpan = document.createElement(`span`);
+        labelSpan.textContent = dom.label;
+        const countSpan = document.createElement(`span`);
+        countSpan.className = `tab-count`;
+        countSpan.textContent = String(count);
+
+        btn.appendChild(labelSpan);
+        btn.appendChild(countSpan);
+        container.appendChild(btn);
+      });
+    }
+
+    /* Render Architecture Active Highlight */
+    function updateArchButtons() {
+      const buttons = document.querySelectorAll(`.arch-layer-btn`);
+      buttons.forEach(function (btn) {
+        const arch = btn.getAttribute(`data-arch`);
+        const active =
+          (arch === state.domain) ||
+          (arch === `sec_gov` && state.domain === `sec_gov_multi`);
+        btn.classList.toggle(`is-active`, active);
+      });
+    }
+
+    /* Render Cards */
+    function renderCards(list) {
+      const container = document.getElementById(`cards-container`);
+      if (!container) return;
+      container.innerHTML = ``;
+
+      list.forEach(function (term) {
+        const card = document.createElement(`article`);
+        card.className = `term-card` + (term.id === state.selectedId ? ` is-selected` : ``);
+        card.setAttribute(`tabindex`, `0`);
+        card.setAttribute(`role`, `button`);
+        card.setAttribute(`aria-pressed`, term.id === state.selectedId ? `true` : `false`);
+        card.onclick = function () { selectTermById(term.id); };
+        card.onkeydown = function (e) {
+          if (e.key === `Enter` || e.key === ` `) {
+            e.preventDefault();
+            selectTermById(term.id);
+          }
+        };
+
+        const top = document.createElement(`div`);
+        top.className = `term-card-top`;
+
+        const codeEl = document.createElement(`span`);
+        codeEl.className = `mono-code`;
+        codeEl.textContent = term.code;
+
+        const badgeRow = document.createElement(`div`);
+        badgeRow.className = `term-badge-row`;
+
+        if (state.reviewedIds.has(term.id)) {
+          const doneTag = document.createElement(`span`);
+          doneTag.className = `tag-pill is-done`;
+          doneTag.textContent = `確認済み`;
+          badgeRow.appendChild(doneTag);
+        }
+
+        const levelTag = document.createElement(`span`);
+        levelTag.className = `tag-pill`;
+        levelTag.textContent = term.level;
+        badgeRow.appendChild(levelTag);
+
+        top.appendChild(codeEl);
+        top.appendChild(badgeRow);
+
+        const titleEl = document.createElement(`h3`);
+        titleEl.className = `term-title-ja`;
+        titleEl.textContent = term.title;
+
+        const enEl = document.createElement(`div`);
+        enEl.className = `term-title-en`;
+        enEl.textContent = term.en;
+
+        const sumEl = document.createElement(`p`);
+        sumEl.className = `term-summary`;
+        sumEl.textContent = term.summary;
+
+        const metaEl = document.createElement(`div`);
+        metaEl.className = `term-meta-box`;
+        metaEl.textContent = term.specs;
+
+        const xrefRow = document.createElement(`div`);
+        xrefRow.className = `xref-row`;
+        term.related.forEach(function (relId) {
+          const relTerm = getTermById(relId);
+          if (!relTerm) return;
+          const xBtn = document.createElement(`button`);
+          xBtn.type = `button`;
+          xBtn.className = `xref-btn`;
+          xBtn.textContent = `→ ` + relTerm.title.split(`（`)[0];
+          xBtn.onclick = function (e) {
+            e.stopPropagation();
+            jumpToTerm(relId);
+          };
+          xrefRow.appendChild(xBtn);
+        });
+
+        card.appendChild(top);
+        card.appendChild(titleEl);
+        card.appendChild(enEl);
+        card.appendChild(sumEl);
+        card.appendChild(metaEl);
+        card.appendChild(xrefRow);
+        container.appendChild(card);
+      });
+    }
+
+    /* Render Table */
+    function renderTable(list) {
+      const tbody = document.getElementById(`table-body`);
+      if (!tbody) return;
+      tbody.innerHTML = ``;
+
+      list.forEach(function (term) {
+        const tr = document.createElement(`tr`);
+        if (term.id === state.selectedId) tr.className = `is-selected`;
+        tr.onclick = function () { selectTermById(term.id); };
+
+        const tdCode = document.createElement(`td`);
+        tdCode.className = `mono-code`;
+        tdCode.textContent = term.code;
+
+        const tdName = document.createElement(`td`);
+        const strongName = document.createElement(`strong`);
+        strongName.textContent = term.title;
+        const br = document.createElement(`br`);
+        const subEn = document.createElement(`span`);
+        subEn.className = `term-title-en`;
+        subEn.textContent = term.en;
+        tdName.appendChild(strongName);
+        tdName.appendChild(br);
+        tdName.appendChild(subEn);
+
+        const tdDom = document.createElement(`td`);
+        tdDom.textContent = getDomainLabel(term.domain);
+
+        const tdLvl = document.createElement(`td`);
+        const pill = document.createElement(`span`);
+        pill.className = `tag-pill`;
+        pill.textContent = term.level;
+        tdLvl.appendChild(pill);
+
+        const tdSpec = document.createElement(`td`);
+        tdSpec.textContent = term.specs;
+
+        const tdSum = document.createElement(`td`);
+        tdSum.textContent = term.summary;
+
+        tr.appendChild(tdCode);
+        tr.appendChild(tdName);
+        tr.appendChild(tdDom);
+        tr.appendChild(tdLvl);
+        tr.appendChild(tdSpec);
+        tr.appendChild(tdSum);
+        tbody.appendChild(tr);
+      });
+    }
+
+    /* Render Inspector */
+    function renderInspector() {
+      const term = getTermById(state.selectedId) || TERMS[0];
+      if (!term) return;
+
+      const idEl = document.getElementById(`insp-id`);
+      const domEl = document.getElementById(`insp-domain-pill`);
+      const titleEl = document.getElementById(`insp-title`);
+      const enEl = document.getElementById(`insp-en`);
+      const defEl = document.getElementById(`insp-def`);
+      const specsEl = document.getElementById(`insp-specs`);
+      const ctxEl = document.getElementById(`insp-context`);
+      const xrefsEl = document.getElementById(`insp-xrefs`);
+      const revBtn = document.getElementById(`insp-review-btn`);
+      const revLabel = document.getElementById(`insp-review-label`);
+
+      if (idEl) idEl.textContent = term.code + ` / ` + term.level;
+      if (domEl) domEl.textContent = getDomainLabel(term.domain);
+      if (titleEl) titleEl.textContent = term.title;
+      if (enEl) enEl.textContent = term.en + `（読み: ` + term.reading + `）`;
+      if (defEl) defEl.textContent = term.summary;
+      if (specsEl) specsEl.textContent = term.specs;
+      if (ctxEl) ctxEl.textContent = term.context;
+
+      if (xrefsEl) {
+        xrefsEl.innerHTML = ``;
+        term.related.forEach(function (relId) {
+          const rel = getTermById(relId);
+          if (!rel) return;
+          const btn = document.createElement(`button`);
+          btn.type = `button`;
+          btn.className = `xref-btn`;
+          btn.textContent = rel.code + `: ` + rel.title.split(`（`)[0];
+          btn.onclick = function () { jumpToTerm(relId); };
+          xrefsEl.appendChild(btn);
+        });
+      }
+
+      const isDone = state.reviewedIds.has(term.id);
+      if (revLabel) revLabel.textContent = isDone ? `確認済み（解除する）` : `確認済みにマーク`;
+      if (revBtn) {
+        revBtn.className = isDone ? `btn-secondary` : `btn-primary`;
+      }
+    }
+
+    /* Update KPIs and View Visibility */
+    function renderAll() {
+      const filtered = getFilteredTerms();
+      renderTabs();
+      updateArchButtons();
+
+      const kpiVis = document.getElementById(`kpi-visible-count`);
+      if (kpiVis) kpiVis.textContent = filtered.length + ` / ` + TERMS.length;
+
+      const kpiRev = document.getElementById(`kpi-reviewed-count`);
+      if (kpiRev) kpiRev.textContent = state.reviewedIds.size + ` / ` + TERMS.length;
+
+      const statusSum = document.getElementById(`status-summary`);
+      if (statusSum) {
+        statusSum.textContent = state.viewMode === `bench`
+          ? `規格・耐量子・ステーブルコイン比較データ表示中`
+          : filtered.length + ` 件の専門用語を表示中（クリックで右パネルに詳細表示）`;
+      }
+
+      const statusFilter = document.getElementById(`status-active-filter`);
+      if (statusFilter) {
+        const domLabel = state.domain === `sec_gov_multi` ? `SECURITY + POLICY` : state.domain.toUpperCase();
+        statusFilter.textContent = `DOMAIN: ` + domLabel + ` | LEVEL: ` + state.level;
+      }
+
+      const cardsEl = document.getElementById(`cards-container`);
+      const tableEl = document.getElementById(`table-container`);
+      const benchEl = document.getElementById(`bench-container`);
+      const emptyEl = document.getElementById(`empty-state`);
+
+      if (cardsEl) cardsEl.classList.add(`is-hidden`);
+      if (tableEl) tableEl.classList.add(`is-hidden`);
+      if (benchEl) benchEl.classList.add(`is-hidden`);
+      if (emptyEl) emptyEl.classList.add(`is-hidden`);
+
+      if (state.viewMode === `bench`) {
+        if (benchEl) benchEl.classList.remove(`is-hidden`);
+      } else if (filtered.length === 0) {
+        if (emptyEl) emptyEl.classList.remove(`is-hidden`);
+      } else if (state.viewMode === `cards`) {
+        if (cardsEl) cardsEl.classList.remove(`is-hidden`);
+        renderCards(filtered);
+      } else if (state.viewMode === `table`) {
+        if (tableEl) tableEl.classList.remove(`is-hidden`);
+        renderTable(filtered);
+      }
+
+      renderInspector();
+      if (typeof lucide !== `undefined`) {
+        lucide.createIcons();
+      }
+    }
+
+    /* Hoisted Event Handlers */
+    function selectDomainTab(domainId) {
+      state.domain = domainId;
+      if (state.viewMode === `bench`) state.viewMode = `cards`;
+      updateViewButtons();
+      renderAll();
+    }
+
+    function selectMultiDomain(domains) {
+      state.domain = `sec_gov_multi`;
+      if (state.viewMode === `bench`) state.viewMode = `cards`;
+      updateViewButtons();
+      renderAll();
+    }
+
+    function handleSearchInput(val) {
+      state.query = val || ``;
+      if (state.viewMode === `bench`) {
+        state.viewMode = `cards`;
+        updateViewButtons();
+      }
+      renderAll();
+    }
+
+    function handleLevelChange(val) {
+      state.level = val || `all`;
+      if (state.viewMode === `bench`) {
+        state.viewMode = `cards`;
+        updateViewButtons();
+      }
+      renderAll();
+    }
+
+    function updateViewButtons() {
+      const modes = [`cards`, `table`, `bench`];
+      modes.forEach(function (m) {
+        const btn = document.getElementById(`view-btn-` + m);
+        if (btn) btn.classList.toggle(`is-active`, state.viewMode === m);
+      });
+    }
+
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      updateViewButtons();
+      renderAll();
+    }
+
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        try {
+          await window.notebookAppApi.setAppState({
+            selectedId: state.selectedId,
+            reviewedIds: Array.from(state.reviewedIds)
+          });
+        } catch (err) {
+          /* Ignore persistence errors in standalone preview */
+        }
+      }
+    }
+
+    function selectTermById(id) {
+      state.selectedId = id;
+      renderAll();
+      persistState();
+    }
+
+    function jumpToTerm(id) {
+      const target = getTermById(id);
+      if (!target) return;
+      state.selectedId = id;
+      const visible = getFilteredTerms().some(function (t) { return t.id === id; });
+      if (!visible) {
+        state.domain = target.domain;
+        state.level = `all`;
+        state.query = ``;
+        const sInput = document.getElementById(`search-input`);
+        if (sInput) sInput.value = ``;
+        const lSel = document.getElementById(`level-select`);
+        if (lSel) lSel.value = `all`;
+      }
+      if (state.viewMode === `bench`) {
+        state.viewMode = `cards`;
+        updateViewButtons();
+      }
+      renderAll();
+      persistState();
+    }
+
+    function toggleSelectedReviewed() {
+      if (state.reviewedIds.has(state.selectedId)) {
+        state.reviewedIds.delete(state.selectedId);
+      } else {
+        state.reviewedIds.add(state.selectedId);
+      }
+      renderAll();
+      persistState();
+    }
+
+    function selectNextTerm() {
+      const list = getFilteredTerms();
+      const pool = list.length > 0 ? list : TERMS;
+      const idx = pool.findIndex(function (t) { return t.id === state.selectedId; });
+      const next = pool[(idx + 1) % pool.length];
+      if (next) {
+        state.selectedId = next.id;
+        renderAll();
+        persistState();
+      }
+    }
+
+    function resetFilters() {
+      state.domain = `all`;
+      state.level = `all`;
+      state.query = ``;
+      state.viewMode = `cards`;
+      const sInput = document.getElementById(`search-input`);
+      if (sInput) sInput.value = ``;
+      const lSel = document.getElementById(`level-select`);
+      if (lSel) lSel.value = `all`;
+      updateViewButtons();
+      renderAll();
+    }
+
+    function toggleArchMap() {
+      state.archVisible = !state.archVisible;
+      const grid = document.getElementById(`arch-map-grid`);
+      const label = document.getElementById(`toggle-arch-label`);
+      if (grid) grid.classList.toggle(`is-hidden`, !state.archVisible);
+      if (label) label.textContent = state.archVisible ? `マップを折りたたむ` : `マップを表示する`;
+    }
+
+    document.addEventListener(`DOMContentLoaded`, async function () {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved) {
+            if (typeof saved.selectedId === `string` && getTermById(saved.selectedId)) {
+              state.selectedId = saved.selectedId;
+            }
+            if (Array.isArray(saved.reviewedIds)) {
+              state.reviewedIds = new Set(saved.reviewedIds.filter(function (id) {
+                return Boolean(getTermById(id));
+              }));
+            }
+          }
+        } catch (err) {
+          /* Ignore load errors */
+        }
+      }
+      renderAll();
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    });
+  </script>
+</body>
+</html>
