@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FFmpeg Command Generator - GUIコマンド生成ツール</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Meiryo', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Menlo', 'Monaco', 'Courier New', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e2e',
+                            900: '#0f172a',
+                            950: '#020617',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        /* レンジスライダーのカスタマイズ */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #6366f1;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.5);
+            border: 2px solid #e0e7ff;
+            transition: transform 0.1s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 3px;
+        }
+        /* シンタックスハイライト用 */
+        .cmd-bin { color: #34d399; font-weight: 600; } /* emerald-400 */
+        .cmd-flag { color: #818cf8; } /* indigo-400 */
+        .cmd-val { color: #fcd34d; } /* amber-300 */
+        .cmd-file { color: #38bdf8; } /* sky-400 */
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-200 font-sans antialiased min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- ヘッダー -->
+    <header class="border-b border-slate-800/80 bg-slate-900/80 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <i data-lucide="terminal" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+                        FFmpeg Command Generator
+                        <span class="hidden sm:inline-block text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">GUI</span>
+                    </h1>
+                    <p class="text-xs text-slate-400 hidden sm:block">動画・音声変換コマンドをブラウザで簡単に組み立て</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2">
+                <button id="resetBtnTop" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition-colors">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span>リセット</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-48 lg:pb-12">
+        
+        <!-- クイックプリセット -->
+        <section class="mb-6">
+            <div class="flex items-center gap-2 mb-3">
+                <i data-lucide="zap" class="w-4 h-4 text-emerald-400"></i>
+                <h2 class="text-sm font-semibold text-slate-200">クイックプリセット</h2>
+                <span class="text-xs text-slate-500">クリックで関連設定・安全オプションを自動入力します</span>
+            </div>
+            <div class="flex flex-wrap gap-2" id="presetContainer">
+                <button data-preset="sns_web" class="preset-btn px-3 py-2 rounded-lg text-xs font-medium bg-slate-900 hover:bg-indigo-600/20 border border-slate-700/80 hover:border-indigo-500/60 text-slate-200 hover:text-indigo-200 transition-all flex items-center gap-1.5 shadow-sm">
+                    <i data-lucide="globe" class="w-3.5 h-3.5 text-indigo-400"></i>SNS・Web互換 (H.264)
+                </button>
+                <button data-preset="archive_h265" class="preset-btn px-3 py-2 rounded-lg text-xs font-medium bg-slate-900 hover:bg-indigo-600/20 border border-slate-700/80 hover:border-indigo-500/60 text-slate-200 hover:text-indigo-200 transition-all flex items-center gap-1.5 shadow-sm">
+                    <i data-lucide="archive" class="w-3.5 h-3.5 text-indigo-400"></i>高画質アーカイブ (H.265)
+                </button>
+                <button data-preset="bug_repair" class="preset-btn px-3 py-2 rounded-lg text-xs font-medium bg-slate-900 hover:bg-emerald-600/20 border border-emerald-500/50 hover:border-emerald-400 text-emerald-200 transition-all flex items-center gap-1.5 shadow-sm">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i>バグ修復・安全再エンコード
+                </button>
+                <button data-preset="web_light" class="preset-btn px-3 py-2 rounded-lg text-xs font-medium bg-slate-900 hover:bg-purple-600/20 border border-slate-700/80 hover:border-purple-500/60 text-slate-200 hover:text-purple-200 transition-all flex items-center gap-1.5 shadow-sm">
+                    <i data-lucide="minimize-2" class="w-3.5 h-3.5 text-purple-400"></i>軽量圧縮 (Web共有用)
+                </button>
+                <button data-preset="trim_copy" class="preset-btn px-3 py-2 rounded-lg text-xs font-medium bg-slate-900 hover:bg-amber-600/20 border border-slate-700/80 hover:border-amber-500/60 text-slate-200 hover:text-amber-200 transition-all flex items-center gap-1.5 shadow-sm">
+                    <i data-lucide="scissors" class="w-3.5 h-3.5 text-amber-400"></i>無劣化カット (Stream Copy)
+                </button>
+                <button data-preset="extract_audio" class="preset-btn px-3 py-2 rounded-lg text-xs font-medium bg-slate-900 hover:bg-sky-600/20 border border-slate-700/80 hover:border-sky-500/60 text-slate-200 hover:text-sky-200 transition-all flex items-center gap-1.5 shadow-sm">
+                    <i data-lucide="music" class="w-3.5 h-3.5 text-sky-400"></i>音声のみ抽出 (MP3)
+                </button>
+                <button data-preset="to_gif" class="preset-btn px-3 py-2 rounded-lg text-xs font-medium bg-slate-900 hover:bg-rose-600/20 border border-slate-700/80 hover:border-rose-500/60 text-slate-200 hover:text-rose-200 transition-all flex items-center gap-1.5 shadow-sm">
+                    <i data-lucide="image" class="w-3.5 h-3.5 text-rose-400"></i>GIFアニメ変換
+                </button>
+            </div>
+        </section>
+
+        <!-- バリデーション・競合アラートバナー -->
+        <div id="warningBanner" class="hidden mb-6 space-y-2">
+            <!-- JSで動的に警告を挿入 -->
+        </div>
+
+        <!-- 2カラムレイアウト (デスクトップ) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- 左側：設定パネル群 -->
+            <div class="lg:col-span-7 space-y-5">
+
+                <!-- バグ防止・安全再エンコード設定 -->
+                <section class="bg-slate-900/80 border border-emerald-500/30 rounded-xl p-5 shadow-lg shadow-emerald-950/20">
+                    <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+                            <h3 class="text-sm font-semibold text-white">バグ防止・安全再エンコード</h3>
+                            <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">推奨</span>
+                        </div>
+                        <button type="button" id="applySafeAllBtn" class="text-[11px] font-medium text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1 rounded-md border border-emerald-500/30 transition-colors">
+                            すべてONにする
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label class="flex items-start gap-3 p-2.5 rounded-lg bg-slate-950/60 border border-slate-800 hover:border-slate-700 cursor-pointer transition-colors">
+                            <input type="checkbox" id="safePixFmt" class="mt-0.5 rounded border-slate-600 bg-slate-900 text-emerald-500 focus:ring-emerald-500/40" checked>
+                            <div class="text-xs">
+                                <div class="font-medium text-slate-200 flex items-center gap-1.5">
+                                    yuv420p 強制
+                                    <code class="text-[10px] text-indigo-300 bg-slate-900 px-1 rounded">-pix_fmt</code>
+                                </div>
+                                <p class="text-slate-400 text-[11px] mt-0.5">iPhone・QuickTime・ブラウザで再生できないバグを防止</p>
+                            </div>
+                        </label>
+                        <label class="flex items-start gap-3 p-2.5 rounded-lg bg-slate-950/60 border border-slate-800 hover:border-slate-700 cursor-pointer transition-colors">
+                            <input type="checkbox" id="safeEvenScale" class="mt-0.5 rounded border-slate-600 bg-slate-900 text-emerald-500 focus:ring-emerald-500/40" checked>
+                            <div class="text-xs">
+                                <div class="font-medium text-slate-200 flex items-center gap-1.5">
+                                    偶数サイズ強制
+                                    <code class="text-[10px] text-indigo-300 bg-slate-900 px-1 rounded">trunc</code>
+                                </div>
+                                <p class="text-slate-400 text-[11px] mt-0.5">H.264/H.265で奇数解像度によるエンコードエラーを防止</p>
+                            </div>
+                        </label>
+                        <label class="flex items-start gap-3 p-2.5 rounded-lg bg-slate-950/60 border border-slate-800 hover:border-slate-700 cursor-pointer transition-colors">
+                            <input type="checkbox" id="safeFaststart" class="mt-0.5 rounded border-slate-600 bg-slate-900 text-emerald-500 focus:ring-emerald-500/40" checked>
+                            <div class="text-xs">
+                                <div class="font-medium text-slate-200 flex items-center gap-1.5">
+                                    再生開始高速化
+                                    <code class="text-[10px] text-indigo-300 bg-slate-900 px-1 rounded">+faststart</code>
+                                </div>
+                                <p class="text-slate-400 text-[11px] mt-0.5">MP4のメタデータを先頭へ移動しWeb再生・シーク不良を防止</p>
+                            </div>
+                        </label>
+                        <label class="flex items-start gap-3 p-2.5 rounded-lg bg-slate-950/60 border border-slate-800 hover:border-slate-700 cursor-pointer transition-colors">
+                            <input type="checkbox" id="safeGenpts" class="mt-0.5 rounded border-slate-600 bg-slate-900 text-emerald-500 focus:ring-emerald-500/40">
+                            <div class="text-xs">
+                                <div class="font-medium text-slate-200 flex items-center gap-1.5">
+                                    タイムスタンプ修復
+                                    <code class="text-[10px] text-indigo-300 bg-slate-900 px-1 rounded">+genpts</code>
+                                </div>
+                                <p class="text-slate-400 text-[11px] mt-0.5">入力側に配置。フレーム落ち・音ズレ・再生不能を修復</p>
+                            </div>
+                        </label>
+                        <label class="flex items-start gap-3 p-2.5 rounded-lg bg-slate-950/60 border border-slate-800 hover:border-slate-700 cursor-pointer transition-colors">
+                            <input type="checkbox" id="safeMap" class="mt-0.5 rounded border-slate-600 bg-slate-900 text-emerald-500 focus:ring-emerald-500/40">
+                            <div class="text-xs">
+                                <div class="font-medium text-slate-200 flex items-center gap-1.5">
+                                    非標準ストリーム除外
+                                    <code class="text-[10px] text-indigo-300 bg-slate-900 px-1 rounded">-map</code>
+                                </div>
+                                <p class="text-slate-400 text-[11px] mt-0.5">映像と音声の先頭トラックのみ抽出し未知データエラーを防止</p>
+                            </div>
+                        </label>
+                        <label class="flex items-start gap-3 p-2.5 rounded-lg bg-slate-950/60 border border-slate-800 hover:border-slate-700 cursor-pointer transition-colors">
+                            <input type="checkbox" id="safeAsyncAudio" class="mt-0.5 rounded border-slate-600 bg-slate-900 text-emerald-500 focus:ring-emerald-500/40">
+                            <div class="text-xs">
+                                <div class="font-medium text-slate-200 flex items-center gap-1.5">
+                                    音声同期補正
+                                    <code class="text-[10px] text-indigo-300 bg-slate-900 px-1 rounded">aresample</code>
+                                </div>
+                                <p class="text-slate-400 text-[11px] mt-0.5">ズレた音声タイムスタンプを自動補正 (-af aresample=async=1)</p>
+                            </div>
+                        </label>
+                        <label class="sm:col-span-2 flex items-start gap-3 p-2.5 rounded-lg bg-slate-950/60 border border-slate-800 hover:border-slate-700 cursor-pointer transition-colors">
+                            <input type="checkbox" id="safeCfr" class="mt-0.5 rounded border-slate-600 bg-slate-900 text-emerald-500 focus:ring-emerald-500/40">
+                            <div class="text-xs">
+                                <div class="font-medium text-slate-200 flex items-center gap-1.5">
+                                    固定フレームレート化 (CFR)
+                                    <code class="text-[10px] text-indigo-300 bg-slate-900 px-1 rounded">-vsync cfr</code>
+                                </div>
+                                <p class="text-slate-400 text-[11px] mt-0.5">可変フレームレート(VFR)動画の編集ソフトでの音ズレを防止（※FFmpeg 5.1以降は <code class="text-slate-300">-fps_mode cfr</code> でも可）</p>
+                            </div>
+                        </label>
+                    </div>
+                </section>
+                
+                <!-- 1. 入出力ファイル設定 -->
+                <section class="bg-slate-900/70 border border-slate-800 rounded-xl p-5 shadow-lg">
+                    <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="folder-open" class="w-4 h-4 text-indigo-400"></i>
+                            <h3 class="text-sm font-semibold text-white">入出力ファイル設定</h3>
+                        </div>
+                        <label class="inline-flex items-center cursor-pointer gap-2">
+                            <span class="text-xs text-slate-400">既存ファイルを上書き (-y)</span>
+                            <input type="checkbox" id="overwrite" class="sr-only peer" checked>
+                            <div class="relative w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+                        </label>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="inputFile" class="block text-xs font-medium text-slate-400 mb-1.5">入力ファイル名 (-i)</label>
+                            <input type="text" id="inputFile" value="input.mp4" placeholder="例: input.mp4" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors">
+                        </div>
+                        <div>
+                            <label for="outputFile" class="block text-xs font-medium text-slate-400 mb-1.5">出力ファイル名</label>
+                            <input type="text" id="outputFile" value="output.mp4" placeholder="例: output.mp4" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label for="outputFormat" class="block text-xs font-medium text-slate-400 mb-1.5">出力フォーマット（拡張子を自動調整）</label>
+                            <select id="outputFormat" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                                <option value="auto">自動 / 入力と同じ</option>
+                                <option value="mp4" selected>MP4 (.mp4) - 汎用・Web向け</option>
+                                <option value="mkv">MKV (.mkv) - 高機能コンテナ</option>
+                                <option value="mov">MOV (.mov) - Apple / 編集向け</option>
+                                <option value="webm">WebM (.webm) - Web軽量動画</option>
+                                <option value="gif">GIF (.gif) - アニメーション画像</option>
+                                <option value="mp3">MP3 (.mp3) - 音声</option>
+                                <option value="wav">WAV (.wav) - 非圧縮音声</option>
+                                <option value="m4a">M4A (.m4a) - AAC音声</option>
+                            </select>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. 基本・トリミング設定 -->
+                <section class="bg-slate-900/70 border border-slate-800 rounded-xl p-5 shadow-lg">
+                    <div class="flex items-center gap-2 mb-4 pb-3 border-b border-slate-800">
+                        <i data-lucide="scissors" class="w-4 h-4 text-sky-400"></i>
+                        <h3 class="text-sm font-semibold text-white">基本・トリミング・再生速度</h3>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label for="startTime" class="block text-xs font-medium text-slate-400 mb-1.5">開始時間 (-ss)</label>
+                            <input type="text" id="startTime" placeholder="例: 00:00:10" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="endTime" class="text-xs font-medium text-slate-400">終了 / 長さ</label>
+                                <select id="timeMode" class="bg-slate-800 text-[11px] text-indigo-300 border border-slate-700 rounded px-1.5 py-0.5 focus:outline-none">
+                                    <option value="-to">終了時間 (-to)</option>
+                                    <option value="-t">長さ (-t)</option>
+                                </select>
+                            </div>
+                            <input type="text" id="endTime" placeholder="例: 00:00:30" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label for="playbackSpeed" class="block text-xs font-medium text-slate-400 mb-1.5">再生速度</label>
+                            <select id="playbackSpeed" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                                <option value="1.0" selected>1.0x (通常)</option>
+                                <option value="0.5">0.5x (スロー)</option>
+                                <option value="0.75">0.75x</option>
+                                <option value="1.25">1.25x</option>
+                                <option value="1.5">1.5x (倍速)</option>
+                                <option value="2.0">2.0x (2倍速)</option>
+                                <option value="custom">カスタム指定...</option>
+                            </select>
+                        </div>
+                        <div id="customSpeedWrap" class="hidden sm:col-span-3">
+                            <label for="customSpeed" class="block text-xs font-medium text-slate-400 mb-1.5">カスタム再生速度（倍率: 0.5〜4.0 推奨）</label>
+                            <input type="number" id="customSpeed" step="0.05" min="0.25" max="10" value="1.5" class="w-full sm:w-48 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-indigo-500">
+                            <p class="text-[11px] text-amber-400/90 mt-1">※再生速度を変更する場合は映像・音声の再エンコードが必要です。</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. 映像（Video）設定 -->
+                <section class="bg-slate-900/70 border border-slate-800 rounded-xl p-5 shadow-lg">
+                    <div class="flex items-center gap-2 mb-4 pb-3 border-b border-slate-800">
+                        <i data-lucide="video" class="w-4 h-4 text-purple-400"></i>
+                        <h3 class="text-sm font-semibold text-white">映像 (Video) 設定</h3>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="videoCodec" class="block text-xs font-medium text-slate-400 mb-1.5">映像コーデック (-c:v)</label>
+                                <select id="videoCodec" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                                    <option value="copy">copy (無劣化コピー)</option>
+                                    <option value="libx264" selected>libx264 (H.264 - 互換性重視)</option>
+                                    <option value="libx265">libx265 (H.265/HEVC - 高圧縮)</option>
+                                    <option value="libvpx-vp9">libvpx-vp9 (VP9 - WebM向け)</option>
+                                    <option value="none">映像なし (-vn / 音声のみ抽出)</option>
+                                </select>
+                            </div>
+                            <div id="presetGroup">
+                                <label for="videoPreset" class="block text-xs font-medium text-slate-400 mb-1.5">エンコード速度 (-preset)</label>
+                                <select id="videoPreset" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                                    <option value="ultrafast">ultrafast (最速・低圧縮)</option>
+                                    <option value="superfast">superfast</option>
+                                    <option value="veryfast">veryfast</option>
+                                    <option value="faster">faster</option>
+                                    <option value="fast">fast</option>
+                                    <option value="medium" selected>medium (バランス・標準)</option>
+                                    <option value="slow">slow (高圧縮・推奨)</option>
+                                    <option value="slower">slower</option>
+                                    <option value="veryslow">veryslow (最高圧縮・低速)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- CRF スライダー -->
+                        <div id="crfGroup" class="bg-slate-950/60 border border-slate-800 rounded-lg p-3.5">
+                            <div class="flex items-center justify-between mb-2">
+                                <label for="crf" class="text-xs font-medium text-slate-300 flex items-center gap-2">
+                                    品質 / CRF値 (-crf)
+                                    <span id="crfBadge" class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-mono text-xs font-semibold">23</span>
+                                </label>
+                                <span id="crfDesc" class="text-xs text-emerald-400 font-medium">標準・バランス</span>
+                            </div>
+                            <input type="range" id="crf" min="0" max="51" value="23" class="w-full">
+                            <div class="flex justify-between text-[10px] text-slate-500 mt-1.5 font-mono">
+                                <span>0 (ロスレス/超大容量)</span>
+                                <span>18 (高画質)</span>
+                                <span>23 (標準)</span>
+                                <span>28 (軽量)</span>
+                                <span>51 (最低画質)</span>
+                            </div>
+                        </div>
+
+                        <div id="videoTransformGroup" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="resolution" class="block text-xs font-medium text-slate-400 mb-1.5">解像度 (リサイズ)</label>
+                                <select id="resolution" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                    <option value="original" selected>元のまま</option>
+                                    <option value="1920x1080">1920x1080 (Full HD / 1080p)</option>
+                                    <option value="1280x720">1280x720 (HD / 720p)</option>
+                                    <option value="854x480">854x480 (SD / 480p)</option>
+                                    <option value="640x360">640x360 (360p)</option>
+                                    <option value="custom">カスタム (幅x高さ)</option>
+                                </select>
+                                <input type="text" id="customResolution" placeholder="例: 1080x1920 または 1280:-1" class="hidden mt-2 w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-indigo-500">
+                            </div>
+                            <div>
+                                <label for="fps" class="block text-xs font-medium text-slate-400 mb-1.5">フレームレート (-r)</label>
+                                <select id="fps" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                    <option value="original" selected>元のまま</option>
+                                    <option value="60">60 fps</option>
+                                    <option value="30">30 fps</option>
+                                    <option value="24">24 fps</option>
+                                    <option value="15">15 fps (GIF等向け)</option>
+                                    <option value="custom">カスタム</option>
+                                </select>
+                                <input type="number" id="customFps" placeholder="例: 12" min="1" max="120" class="hidden mt-2 w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-indigo-500">
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. 音声（Audio）設定 -->
+                <section class="bg-slate-900/70 border border-slate-800 rounded-xl p-5 shadow-lg">
+                    <div class="flex items-center gap-2 mb-4 pb-3 border-b border-slate-800">
+                        <i data-lucide="volume-2" class="w-4 h-4 text-emerald-400"></i>
+                        <h3 class="text-sm font-semibold text-white">音声 (Audio) 設定</h3>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label for="audioCodec" class="block text-xs font-medium text-slate-400 mb-1.5">音声コーデック (-c:a)</label>
+                            <select id="audioCodec" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                <option value="copy">copy (無劣化コピー)</option>
+                                <option value="aac" selected>aac (MP4標準)</option>
+                                <option value="libmp3lame">libmp3lame (MP3)</option>
+                                <option value="libopus">libopus (Opus / WebM)</option>
+                                <option value="pcm_s16le">pcm_s16le (WAV非圧縮)</option>
+                                <option value="none">音声なし (-an / ミュート)</option>
+                            </select>
+                        </div>
+                        <div id="audioBitrateGroup">
+                            <label for="audioBitrate" class="block text-xs font-medium text-slate-400 mb-1.5">ビットレート (-b:a)</label>
+                            <select id="audioBitrate" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                <option value="64k">64k (低容量・音声のみ)</option>
+                                <option value="128k">128k (標準)</option>
+                                <option value="192k" selected>192k (高音質・推奨)</option>
+                                <option value="256k">256k (超高音質)</option>
+                                <option value="320k">320k (最高音質)</option>
+                            </select>
+                        </div>
+                        <div id="audioVolumeGroup">
+                            <label for="audioVolume" class="block text-xs font-medium text-slate-400 mb-1.5">音量調整</label>
+                            <select id="audioVolume" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                <option value="1.0" selected>100% (変更なし)</option>
+                                <option value="0.25">25% (小さく)</option>
+                                <option value="0.5">50% (半分)</option>
+                                <option value="1.5">150% (大きく)</option>
+                                <option value="2.0">200% (2倍)</option>
+                            </select>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- 右側：コマンド出力 & 解説パネル（デスクトップはSticky） -->
+            <div class="lg:col-span-5 lg:sticky lg:top-24 space-y-5">
+                
+                <!-- デスクトップ用コマンド出力カード -->
+                <div class="hidden lg:block bg-slate-900 border border-slate-700/80 rounded-xl shadow-2xl overflow-hidden">
+                    <div class="bg-slate-850 px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-500/80"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+                            <span class="ml-2 text-xs font-mono text-slate-400">生成されたコマンド</span>
+                        </div>
+                        <span class="text-[10px] font-mono text-emerald-400 flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>リアルタイム更新
+                        </span>
+                    </div>
+                    <div class="p-4 bg-slate-950">
+                        <pre id="commandOutputDesktop" class="font-mono text-sm leading-relaxed whitespace-pre-wrap break-all text-slate-100 select-all"></pre>
+                    </div>
+                    <div class="p-3 bg-slate-900 border-t border-slate-800 flex items-center gap-2">
+                        <button type="button" class="copy-btn flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/20 transition-all active:scale-[0.98]">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                            <span class="copy-btn-text">コマンドをコピー</span>
+                        </button>
+                        <button type="button" class="reset-btn px-3 py-2.5 rounded-lg text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors" title="リセット">
+                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 動的オプション解説 -->
+                <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-5 shadow-lg">
+                    <div class="flex items-center gap-2 mb-3 pb-2.5 border-b border-slate-800">
+                        <i data-lucide="book-open" class="w-4 h-4 text-emerald-400"></i>
+                        <h3 class="text-sm font-semibold text-white">コマンドの解説</h3>
+                    </div>
+                    <ul id="explanationList" class="space-y-2 text-xs text-slate-300">
+                        <!-- JSで動的に生成 -->
+                    </ul>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- モバイル用・画面下部固定コマンドバー -->
+    <div class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-900/95 backdrop-blur-lg border-t border-slate-700/80 shadow-[0_-10px_30px_rgba(0,0,0,0.6)] p-3">
+        <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5 mb-2.5 max-h-24 overflow-y-auto">
+            <pre id="commandOutputMobile" class="font-mono text-xs leading-relaxed whitespace-pre-wrap break-all text-slate-100"></pre>
+        </div>
+        <div class="flex items-center gap-2">
+            <button type="button" class="copy-btn flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/20 active:scale-[0.98] transition-all">
+                <i data-lucide="copy" class="w-4 h-4"></i>
+                <span class="copy-btn-text">コマンドをコピー</span>
+            </button>
+            <button type="button" class="reset-btn px-3.5 py-2.5 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 border border-slate-700" aria-label="リセット">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // アイコンの初期化
+        lucide.createIcons();
+
+        // DOM要素の取得
+        const els = {
+            overwrite: document.getElementById('overwrite'),
+            inputFile: document.getElementById('inputFile'),
+            outputFile: document.getElementById('outputFile'),
+            outputFormat: document.getElementById('outputFormat'),
+            startTime: document.getElementById('startTime'),
+            timeMode: document.getElementById('timeMode'),
+            endTime: document.getElementById('endTime'),
+            playbackSpeed: document.getElementById('playbackSpeed'),
+            customSpeedWrap: document.getElementById('customSpeedWrap'),
+            customSpeed: document.getElementById('customSpeed'),
+            videoCodec: document.getElementById('videoCodec'),
+            presetGroup: document.getElementById('presetGroup'),
+            videoPreset: document.getElementById('videoPreset'),
+            crfGroup: document.getElementById('crfGroup'),
+            crf: document.getElementById('crf'),
+            crfBadge: document.getElementById('crfBadge'),
+            crfDesc: document.getElementById('crfDesc'),
+            videoTransformGroup: document.getElementById('videoTransformGroup'),
+            resolution: document.getElementById('resolution'),
+            customResolution: document.getElementById('customResolution'),
+            fps: document.getElementById('fps'),
+            customFps: document.getElementById('customFps'),
+            audioCodec: document.getElementById('audioCodec'),
+            audioBitrateGroup: document.getElementById('audioBitrateGroup'),
+            audioBitrate: document.getElementById('audioBitrate'),
+            audioVolumeGroup: document.getElementById('audioVolumeGroup'),
+            audioVolume: document.getElementById('audioVolume'),
+            // 安全再エンコードオプション
+            safePixFmt: document.getElementById('safePixFmt'),
+            safeEvenScale: document.getElementById('safeEvenScale'),
+            safeFaststart: document.getElementById('safeFaststart'),
+            safeGenpts: document.getElementById('safeGenpts'),
+            safeMap: document.getElementById('safeMap'),
+            safeAsyncAudio: document.getElementById('safeAsyncAudio'),
+            safeCfr: document.getElementById('safeCfr'),
+            applySafeAllBtn: document.getElementById('applySafeAllBtn'),
+            warningBanner: document.getElementById('warningBanner'),
+            cmdDesktop: document.getElementById('commandOutputDesktop'),
+            cmdMobile: document.getElementById('commandOutputMobile'),
+            explanationList: document.getElementById('explanationList'),
+        };
+
+        let rawCommandString = '';
+
+        // HTMLエスケープ用ヘルパー
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // ファイル名にスペース等が含まれる場合にクォートするヘルパー
+        function quoteFile(name) {
+            const trimmed = (name || '').trim() || 'file';
+            if (/\s/.test(trimmed) && !/^".*"$/.test(trimmed)) {
+                return `"${trimmed}"`;
+            }
+            return trimmed;
+        }
+
+        // 出力フォーマットに合わせて出力ファイル名の拡張子を更新
+        function updateOutputExtension(fmt) {
+            if (!fmt || fmt === 'auto') return;
+            const current = els.outputFile.value.trim();
+            if (!current) {
+                els.outputFile.value = `output.${fmt}`;
+                return;
+            }
+            if (/\.[^./\\]+$/.test(current)) {
+                els.outputFile.value = current.replace(/\.[^./\\]+$/, `.${fmt}`);
+            } else {
+                els.outputFile.value = `${current}.${fmt}`;
+            }
+        }
+
+        // 選択状態に応じてUIの表示・非表示やバッジを更新
+        function syncUIState() {
+            const isGif = els.outputFormat.value === 'gif';
+            const vCodec = els.videoCodec.value;
+            const aCodec = els.audioCodec.value;
+
+            // カスタム再生速度の表示切り替え
+            els.customSpeedWrap.classList.toggle('hidden', els.playbackSpeed.value !== 'custom');
+
+            // 映像関連UIの切り替え
+            const disableVideoEncode = isGif || vCodec === 'copy' || vCodec === 'none';
+            els.presetGroup.classList.toggle('hidden', disableVideoEncode || vCodec === 'libvpx-vp9');
+            els.crfGroup.classList.toggle('hidden', disableVideoEncode);
+            els.videoTransformGroup.classList.toggle('hidden', !isGif && (vCodec === 'copy' || vCodec === 'none'));
+
+            // カスタム解像度・FPS入力欄の表示切り替え
+            els.customResolution.classList.toggle('hidden', els.resolution.value !== 'custom');
+            els.customFps.classList.toggle('hidden', els.fps.value !== 'custom');
+
+            // CRF値バッジと説明の更新
+            const crfVal = parseInt(els.crf.value, 10);
+            els.crfBadge.textContent = crfVal;
+            if (crfVal <= 17) {
+                els.crfDesc.textContent = '超・高画質 (大容量)';
+                els.crfDesc.className = 'text-xs text-sky-400 font-medium';
+            } else if (crfVal <= 21) {
+                els.crfDesc.textContent = '高画質';
+                els.crfDesc.className = 'text-xs text-indigo-400 font-medium';
+            } else if (crfVal <= 25) {
+                els.crfDesc.textContent = '標準・バランス';
+                els.crfDesc.className = 'text-xs text-emerald-400 font-medium';
+            } else if (crfVal <= 30) {
+                els.crfDesc.textContent = '軽量・低容量';
+                els.crfDesc.className = 'text-xs text-amber-400 font-medium';
+            } else {
+                els.crfDesc.textContent = '低画質 (超軽量)';
+                els.crfDesc.className = 'text-xs text-rose-400 font-medium';
+            }
+
+            // 音声関連UIの切り替え
+            const disableAudioEncode = isGif || aCodec === 'copy' || aCodec === 'none';
+            els.audioBitrateGroup.classList.toggle('hidden', disableAudioEncode || aCodec === 'pcm_s16le');
+            els.audioVolumeGroup.classList.toggle('hidden', disableAudioEncode);
+        }
+
+        // バリデーション・警告バナーの構築
+        function renderWarnings(warnings) {
+            if (!warnings.length) {
+                els.warningBanner.classList.add('hidden');
+                els.warningBanner.innerHTML = '';
+                return;
+            }
+            els.warningBanner.classList.remove('hidden');
+            els.warningBanner.innerHTML = warnings.map(w => `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border ${w.level === 'error' ? 'bg-rose-950/50 border-rose-500/50 text-rose-200' : 'bg-amber-950/40 border-amber-500/40 text-amber-200'}">
+                    <div class="flex items-start gap-2.5 text-xs leading-relaxed">
+                        <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5 ${w.level === 'error' ? 'text-rose-400' : 'text-amber-400'}"></i>
+                        <span>${escapeHtml(w.message)}</span>
+                    </div>
+                    ${w.actionLabel ? `
+                        <button type="button" onclick="window.applySafeReencode()" class="shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors shadow-sm">
+                            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                            ${escapeHtml(w.actionLabel)}
+                        </button>
+                    ` : ''}
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // ワンクリックで安全な再エンコードに切り替え
+        window.applySafeReencode = function() {
+            const fmt = els.outputFormat.value;
+            if (fmt === 'webm') {
+                els.videoCodec.value = 'libvpx-vp9';
+                els.audioCodec.value = 'libopus';
+            } else if (fmt === 'mp3') {
+                els.videoCodec.value = 'none';
+                els.audioCodec.value = 'libmp3lame';
+            } else if (fmt === 'wav') {
+                els.videoCodec.value = 'none';
+                els.audioCodec.value = 'pcm_s16le';
+            } else {
+                els.outputFormat.value = 'mp4';
+                updateOutputExtension('mp4');
+                els.videoCodec.value = 'libx264';
+                els.audioCodec.value = 'aac';
+            }
+            els.safePixFmt.checked = true;
+            els.safeEvenScale.checked = true;
+            els.safeFaststart.checked = (els.outputFormat.value === 'mp4' || els.outputFormat.value === 'mov');
+            generateCommand();
+        };
+
+        // コマンドと解説の生成
+        function generateCommand() {
+            syncUIState();
+
+            const parts = []; // { type: 'bin'|'flag'|'val'|'file', text: string }
+            const explanations = [];
+            const warnings = [];
+
+            const addToken = (type, text) => parts.push({ type, text });
+            const addExp = (flag, desc) => explanations.push({ flag, desc });
+
+            const fmt = els.outputFormat.value;
+            const isGif = fmt === 'gif';
+            const vCodec = els.videoCodec.value;
+            const aCodec = els.audioCodec.value;
+            const speed = els.playbackSpeed.value === 'custom'
+                ? parseFloat(els.customSpeed.value) || 1.0
+                : parseFloat(els.playbackSpeed.value) || 1.0;
+
+            // --- バリデーションチェック ---
+            const needsVideoReencode =
+                els.resolution.value !== 'original' ||
+                els.fps.value !== 'original' ||
+                speed !== 1.0 ||
+                els.safePixFmt.checked ||
+                els.safeEvenScale.checked ||
+                els.safeCfr.checked;
+
+            if (vCodec === 'copy' && !isGif) {
+                if (needsVideoReencode) {
+                    warnings.push({
+                        level: 'error',
+                        message: 'ストリームコピー (-c:v copy) 選択中は、解像度変更・フィルタ・yuv420p・偶数サイズ・CFR等の再エンコードオプションは無効になります。',
+                        actionLabel: '安全な再エンコードに切替'
+                    });
+                } else {
+                    warnings.push({
+                        level: 'warn',
+                        message: '無劣化コピー (-c:v copy) は高速ですが、キーフレーム位置によるカットのズレや、再生環境での互換性問題が起きる場合があります。'
+                    });
+                }
+            }
+
+            if ((fmt === 'mp4' || fmt === 'mov') && vCodec === 'libvpx-vp9') {
+                warnings.push({
+                    level: 'error',
+                    message: `${fmt.toUpperCase()} コンテナに VP9 コーデックは一般的なプレイヤーで互換性がありません。libx264 / libx265 の使用を推奨します。`,
+                    actionLabel: '安全な再エンコードに切替'
+                });
+            }
+            if (fmt === 'webm' && (vCodec === 'libx264' || vCodec === 'libx265' || aCodec === 'aac')) {
+                warnings.push({
+                    level: 'error',
+                    message: 'WebM コンテナは H.264/H.265/AAC に非対応です。libvpx-vp9 + libopus への切り替えを推奨します。',
+                    actionLabel: 'WebM安全設定に切替'
+                });
+            }
+
+            addToken('bin', 'ffmpeg');
+
+            // 上書きオプション
+            if (els.overwrite.checked) {
+                addToken('flag', '-y');
+                addExp('-y', '同名の出力ファイルが存在する場合、確認なしで上書きします。');
+            }
+
+            // 入力側オプション: タイムスタンプ修復 (-fflags +genpts)
+            if (els.safeGenpts.checked) {
+                addToken('flag', '-fflags');
+                addToken('val', '+genpts');
+                addExp('-fflags +genpts', '【バグ修復】入力ファイルの欠損・破損したタイムスタンプを再生成し、フレーム落ちや音ズレを防ぎます。');
+            }
+
+            // 開始時間 (-ss)
+            const ss = els.startTime.value.trim();
+            if (ss) {
+                addToken('flag', '-ss');
+                addToken('val', ss);
+                addExp(`-ss ${ss}`, '指定した時間から処理を開始します（高速シーク）。');
+            }
+
+            // 入力ファイル
+            const inFile = quoteFile(els.inputFile.value);
+            addToken('flag', '-i');
+            addToken('file', inFile);
+            addExp(`-i ${inFile}`, '入力する元ファイル名です。');
+
+            // 終了時間 / 長さ (-to / -t)
+            const end = els.endTime.value.trim();
+            if (end) {
+                const mode = els.timeMode.value;
+                addToken('flag', mode);
+                addToken('val', end);
+                if (mode === '-to') {
+                    addExp(`-to ${end}`, '指定した終了時間までを切り抜きます。');
+                } else {
+                    addExp(`-t ${end}`, '開始地点から指定した長さ（秒/時間）だけ出力します。');
+                }
+            }
+
+            // 非標準ストリームの除外 (-map)
+            if (els.safeMap.checked && !isGif) {
+                if (vCodec !== 'none') {
+                    addToken('flag', '-map');
+                    addToken('val', '0:v:0?');
+                }
+                if (aCodec !== 'none') {
+                    addToken('flag', '-map');
+                    addToken('val', '0:a:0?');
+                }
+                addExp('-map 0:v:0? -map 0:a:0?', '【バグ防止】先頭の映像・音声ストリームのみを選択し、不要なデータトラックによるエラーを防止します。');
+            }
+
+            // 映像フィルタの組み立て
+            const vFilters = [];
+            if (vCodec !== 'none') {
+                // 解像度
+                if (els.resolution.value !== 'original') {
+                    const resVal = els.resolution.value === 'custom'
+                        ? els.customResolution.value.trim()
+                        : els.resolution.value;
+                    if (resVal) {
+                        const formatted = resVal.replace(/x/i, ':');
+                        vFilters.push(`scale=${formatted}`);
+                        addExp(`scale=${formatted}`, '映像の解像度（幅:高さ）をリサイズします。');
+                    }
+                }
+                // 偶数サイズ強制フィルタ
+                if (els.safeEvenScale.checked && vCodec !== 'copy' && !isGif) {
+                    vFilters.push('scale=trunc(iw/2)*2:trunc(ih/2)*2');
+                    addExp('scale=trunc(iw/2)*2:trunc(ih/2)*2', '【バグ防止】幅と高さを必ず偶数に丸め、H.264/H.265の奇数サイズエラーを防止します。');
+                }
+                // 再生速度 (映像)
+                if (speed !== 1.0 && vCodec !== 'copy') {
+                    const pts = (1 / speed).toFixed(4).replace(/\.?0+$/, '');
+                    vFilters.push(`setpts=${pts}*PTS`);
+                    addExp(`setpts=${pts}*PTS`, `映像の再生速度を ${speed}倍 に変更します。`);
+                }
+            }
+
+            // GIF特別処理
+            if (isGif) {
+                const fpsVal = els.fps.value === 'original' ? '15' : (els.fps.value === 'custom' ? els.customFps.value || '15' : els.fps.value);
+                vFilters.unshift(`fps=${fpsVal}`);
+                if (els.resolution.value === 'original') {
+                    vFilters.push('scale=640:-1:flags=lanczos');
+                }
+                addToken('flag', '-vf');
+                addToken('val', `"${vFilters.join(',')}"`);
+                addExp('-vf ...', `GIFアニメーション向けにフレームレート(${fpsVal}fps)とサイズを調整します。`);
+            } else {
+                // 通常の映像設定
+                if (vCodec === 'none') {
+                    addToken('flag', '-vn');
+                    addExp('-vn', '映像ストリームを無効化（削除）します。');
+                } else {
+                    addToken('flag', '-c:v');
+                    addToken('val', vCodec);
+                    const vCodecNames = {
+                        'copy': '映像を再エンコードせず無劣化でコピーします。',
+                        'libx264': '互換性の非常に高いH.264形式でエンコードします。',
+                        'libx265': 'ファイルサイズを小さくしやすいH.265/HEVC形式でエンコードします。',
+                        'libvpx-vp9': 'WebM向けのVP9形式でエンコードします。'
+                    };
+                    addExp(`-c:v ${vCodec}`, vCodecNames[vCodec] || '映像コーデックを指定します。');
+
+                    if (vCodec !== 'copy') {
+                        // CRF
+                        const crf = els.crf.value;
+                        addToken('flag', '-crf');
+                        addToken('val', crf);
+                        addExp(`-crf ${crf}`, '画質と容量のバランスを指定（値が小さいほど高画質・大容量）。');
+
+                        // VP9の場合は -b:v 0 を推奨
+                        if (vCodec === 'libvpx-vp9') {
+                            addToken('flag', '-b:v');
+                            addToken('val', '0');
+                        } else {
+                            // Preset
+                            const preset = els.videoPreset.value;
+                            addToken('flag', '-preset');
+                            addToken('val', preset);
+                            addExp(`-preset ${preset}`, 'エンコード速度と圧縮効率のバランスを指定します。');
+                        }
+
+                        // ピクセルフォーマット強制 (-pix_fmt yuv420p)
+                        if (els.safePixFmt.checked) {
+                            addToken('flag', '-pix_fmt');
+                            addToken('val', 'yuv420p');
+                            addExp('-pix_fmt yuv420p', '【バグ防止】最も互換性の高いピクセル形式に固定し、iPhone・QuickTime・ブラウザでの再生不可を防ぎます。');
+                        }
+
+                        // 固定フレームレート化 (-vsync cfr)
+                        if (els.safeCfr.checked) {
+                            addToken('flag', '-vsync');
+                            addToken('val', 'cfr');
+                            addExp('-vsync cfr', '【バグ防止】固定フレームレート(CFR)に変換し、VFR動画の編集ソフトでの音ズレを防止します。');
+                        }
+
+                        // 映像フィルタ
+                        if (vFilters.length > 0) {
+                            addToken('flag', '-vf');
+                            addToken('val', `"${vFilters.join(',')}"`);
+                        }
+
+                        // フレームレート
+                        if (els.fps.value !== 'original') {
+                            const fpsVal = els.fps.value === 'custom' ? els.customFps.value.trim() : els.fps.value;
+                            if (fpsVal) {
+                                addToken('flag', '-r');
+                                addToken('val', fpsVal);
+                                addExp(`-r ${fpsVal}`, `フレームレートを ${fpsVal} fps に変更します。`);
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 音声設定
+            if (!isGif) {
+                if (aCodec === 'none') {
+                    addToken('flag', '-an');
+                    addExp('-an', '音声ストリームを削除（ミュート）します。');
+                } else {
+                    addToken('flag', '-c:a');
+                    addToken('val', aCodec);
+                    const aCodecNames = {
+                        'copy': '音声を再エンコードせず無劣化でコピーします。',
+                        'aac': '汎用性の高いAAC形式で音声をエンコードします。',
+                        'libmp3lame': 'MP3形式で音声をエンコードします。',
+                        'libopus': '高音質・高圧縮なOpus形式でエンコードします。',
+                        'pcm_s16le': '非圧縮のWAV (PCM 16bit) 形式で出力します。'
+                    };
+                    addExp(`-c:a ${aCodec}`, aCodecNames[aCodec] || '音声コーデックを指定します。');
+
+                    if (aCodec !== 'copy') {
+                        // ビットレート
+                        if (aCodec !== 'pcm_s16le') {
+                            const bitrate = els.audioBitrate.value;
+                            addToken('flag', '-b:a');
+                            addToken('val', bitrate);
+                            addExp(`-b:a ${bitrate}`, `音声のビットレートを ${bitrate} に設定します。`);
+                        }
+
+                        // 音声フィルタ（同期補正・音量・速度）
+                        const aFilters = [];
+                        if (els.safeAsyncAudio.checked) {
+                            aFilters.push('aresample=async=1');
+                            addExp('aresample=async=1', '【バグ防止】音声のタイムスタンプのズレを補正し、音ズレや途切れを防ぎます。');
+                        }
+                        const vol = parseFloat(els.audioVolume.value);
+                        if (vol !== 1.0) {
+                            aFilters.push(`volume=${vol}`);
+                            addExp(`volume=${vol}`, `音量を ${Math.round(vol * 100)}% に調整します。`);
+                        }
+                        if (speed !== 1.0) {
+                            let s = speed;
+                            while (s > 2.0) { aFilters.push('atempo=2.0'); s /= 2.0; }
+                            while (s < 0.5) { aFilters.push('atempo=0.5'); s *= 2.0; }
+                            aFilters.push(`atempo=${s.toFixed(2).replace(/\.?0+$/, '')}`);
+                            addExp('atempo', `音程を保ったまま音声速度を ${speed}倍 に変更します。`);
+                        }
+                        if (aFilters.length > 0) {
+                            addToken('flag', '-af');
+                            addToken('val', `"${aFilters.join(',')}"`);
+                        }
+                    }
+                }
+            }
+
+            // 再生開始高速化 (-movflags +faststart)
+            if (els.safeFaststart.checked && (fmt === 'mp4' || fmt === 'mov' || fmt === 'auto')) {
+                addToken('flag', '-movflags');
+                addToken('val', '+faststart');
+                addExp('-movflags +faststart', '【バグ防止】メタデータをファイル先頭に配置し、Web再生やシーク時の不具合を防ぎます。');
+            }
+
+            // 出力ファイル
+            const outFile = quoteFile(els.outputFile.value);
+            addToken('file', outFile);
+            addExp(outFile, '生成される出力ファイル名です。');
+
+            // 警告表示の更新
+            renderWarnings(warnings);
+
+            // 文字列とHTML生成
+            rawCommandString = parts.map(p => p.text).join(' ');
+            const highlightedHtml = parts.map(p => {
+                const cls = `cmd-${p.type}`;
+                return `<span class="${cls}">${escapeHtml(p.text)}</span>`;
+            }).join(' ');
+
+            els.cmdDesktop.innerHTML = highlightedHtml;
+            els.cmdMobile.innerHTML = highlightedHtml;
+
+            // 解説リスト更新
+            els.explanationList.innerHTML = explanations.map(exp => `
+                <li class="flex items-start gap-2.5 leading-relaxed">
+                    <code class="shrink-0 px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-indigo-300 font-mono text-[11px]">${escapeHtml(exp.flag)}</code>
+                    <span class="text-slate-400">${escapeHtml(exp.desc)}</span>
+                </li>
+            `).join('');
+        }
+
+        // クイックプリセット定義
+        const presets = {
+            sns_web: () => {
+                resetForm(false);
+                els.outputFormat.value = 'mp4';
+                updateOutputExtension('mp4');
+                els.videoCodec.value = 'libx264';
+                els.crf.value = 23;
+                els.videoPreset.value = 'medium';
+                els.audioCodec.value = 'aac';
+                els.audioBitrate.value = '192k';
+                els.safePixFmt.checked = true;
+                els.safeEvenScale.checked = true;
+                els.safeFaststart.checked = true;
+            },
+            archive_h265: () => {
+                resetForm(false);
+                els.outputFormat.value = 'mp4';
+                updateOutputExtension('mp4');
+                els.videoCodec.value = 'libx265';
+                els.crf.value = 22;
+                els.videoPreset.value = 'slow';
+                els.audioCodec.value = 'aac';
+                els.audioBitrate.value = '192k';
+                els.safePixFmt.checked = true;
+                els.safeEvenScale.checked = true;
+                els.safeFaststart.checked = true;
+            },
+            bug_repair: () => {
+                resetForm(false);
+                els.outputFormat.value = 'mp4';
+                updateOutputExtension('mp4');
+                els.videoCodec.value = 'libx264';
+                els.crf.value = 21;
+                els.videoPreset.value = 'medium';
+                els.audioCodec.value = 'aac';
+                els.audioBitrate.value = '192k';
+                els.safePixFmt.checked = true;
+                els.safeEvenScale.checked = true;
+                els.safeFaststart.checked = true;
+                els.safeGenpts.checked = true;
+                els.safeMap.checked = true;
+                els.safeAsyncAudio.checked = true;
+                els.safeCfr.checked = true;
+            },
+            web_light: () => {
+                resetForm(false);
+                els.outputFormat.value = 'mp4';
+                updateOutputExtension('mp4');
+                els.videoCodec.value = 'libx264';
+                els.crf.value = 28;
+                els.resolution.value = '1280x720';
+                els.audioCodec.value = 'aac';
+                els.audioBitrate.value = '128k';
+                els.safePixFmt.checked = true;
+                els.safeEvenScale.checked = true;
+                els.safeFaststart.checked = true;
+            },
+            trim_copy: () => {
+                resetForm(false);
+                els.startTime.value = '00:00:10';
+                els.timeMode.value = '-to';
+                els.endTime.value = '00:00:30';
+                els.videoCodec.value = 'copy';
+                els.audioCodec.value = 'copy';
+                els.safePixFmt.checked = false;
+                els.safeEvenScale.checked = false;
+                els.safeFaststart.checked = true;
+            },
+            extract_audio: () => {
+                resetForm(false);
+                els.outputFormat.value = 'mp3';
+                updateOutputExtension('mp3');
+                els.videoCodec.value = 'none';
+                els.audioCodec.value = 'libmp3lame';
+                els.audioBitrate.value = '192k';
+                els.safePixFmt.checked = false;
+                els.safeEvenScale.checked = false;
+                els.safeFaststart.checked = false;
+            },
+            to_gif: () => {
+                resetForm(false);
+                els.outputFormat.value = 'gif';
+                updateOutputExtension('gif');
+                els.startTime.value = '00:00:00';
+                els.timeMode.value = '-t';
+                els.endTime.value = '5';
+                els.fps.value = '15';
+                els.resolution.value = '640x360';
+                els.safeFaststart.checked = false;
+            }
+        };
+
+        // フォームリセット
+        function resetForm(triggerRender = true) {
+            els.overwrite.checked = true;
+            els.inputFile.value = 'input.mp4';
+            els.outputFile.value = 'output.mp4';
+            els.outputFormat.value = 'mp4';
+            els.startTime.value = '';
+            els.timeMode.value = '-to';
+            els.endTime.value = '';
+            els.playbackSpeed.value = '1.0';
+            els.customSpeed.value = '1.5';
+            els.videoCodec.value = 'libx264';
+            els.videoPreset.value = 'medium';
+            els.crf.value = 23;
+            els.resolution.value = 'original';
+            els.customResolution.value = '';
+            els.fps.value = 'original';
+            els.customFps.value = '';
+            els.audioCodec.value = 'aac';
+            els.audioBitrate.value = '192k';
+            els.audioVolume.value = '1.0';
+            els.safePixFmt.checked = true;
+            els.safeEvenScale.checked = true;
+            els.safeFaststart.checked = true;
+            els.safeGenpts.checked = false;
+            els.safeMap.checked = false;
+            els.safeAsyncAudio.checked = false;
+            els.safeCfr.checked = false;
+            if (triggerRender) generateCommand();
+        }
+
+        // クリップボードコピー（iFrame互換フォールバック付き）
+        function copyCommand(btn) {
+            const textToCopy = rawCommandString;
+            const showSuccess = () => {
+                const buttons = document.querySelectorAll('.copy-btn');
+                buttons.forEach(b => {
+                    const span = b.querySelector('.copy-btn-text');
+                    const original = span.textContent;
+                    span.textContent = 'コピーしました！';
+                    b.classList.remove('bg-indigo-600', 'hover:bg-indigo-500');
+                    b.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
+                    setTimeout(() => {
+                        span.textContent = original;
+                        b.classList.add('bg-indigo-600', 'hover:bg-indigo-500');
+                        b.classList.remove('bg-emerald-600', 'hover:bg-emerald-500');
+                    }, 1800);
+                });
+            };
+
+            // Fallback textarea
+            const textarea = document.createElement('textarea');
+            textarea.value = textToCopy;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showSuccess();
+            } catch (err) {
+                console.error('Copy failed', err);
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // イベントリスナー登録
+        document.querySelectorAll('input, select').forEach(el => {
+            el.addEventListener('input', () => {
+                if (el.id === 'outputFormat') {
+                    updateOutputExtension(el.value);
+                }
+                generateCommand();
+            });
+            el.addEventListener('change', () => {
+                if (el.id === 'outputFormat') {
+                    updateOutputExtension(el.value);
+                }
+                generateCommand();
+            });
+        });
+
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const key = btn.getAttribute('data-preset');
+                if (presets[key]) {
+                    presets[key]();
+                    generateCommand();
+                }
+            });
+        });
+
+        document.querySelectorAll('.copy-btn').forEach(btn => {
+            btn.addEventListener('click', () => copyCommand(btn));
+        });
+
+        document.querySelectorAll('.reset-btn, #resetBtnTop').forEach(btn => {
+            btn.addEventListener('click', () => resetForm(true));
+        });
+
+        if (els.applySafeAllBtn) {
+            els.applySafeAllBtn.addEventListener('click', () => {
+                els.safePixFmt.checked = true;
+                els.safeEvenScale.checked = true;
+                els.safeFaststart.checked = true;
+                els.safeGenpts.checked = true;
+                els.safeMap.checked = true;
+                els.safeAsyncAudio.checked = true;
+                els.safeCfr.checked = true;
+                generateCommand();
+            });
+        }
+
+        // 初期描画
+        generateCommand();
+    </script>
+</body>
+</html>
