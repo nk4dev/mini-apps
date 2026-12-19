@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>レーナ（Lehner）をQuestで見えるようにするガイド</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #161920;
+      --border: #262b36;
+      --text: #e4e7ec;
+      --subtext: #98a2b3;
+      --accent: #5b9dff;
+      --accent-soft: rgba(91, 157, 255, 0.1);
+      --warn: #d99b26;
+      --warn-soft: rgba(217, 155, 38, 0.08);
+      --radius: 8px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: #0f1115;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "BIZ UDPGothic", Meiryo, sans-serif;
+      font-size: 15px;
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 3rem 1.25rem 4rem;
+    }
+
+    /* ヘッダー */
+    header {
+      padding-bottom: 2rem;
+      margin-bottom: 2.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .doc-label {
+      font-size: 0.8rem;
+      color: var(--accent);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-size: clamp(1.5rem, 4vw, 2rem);
+      font-weight: 700;
+      line-height: 1.35;
+      color: #ffffff;
+      margin-bottom: 0.75rem;
+    }
+
+    .lead {
+      color: var(--subtext);
+      font-size: 0.95rem;
+      margin-bottom: 1rem;
+    }
+
+    .meta-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1.5rem;
+      font-size: 0.85rem;
+      color: var(--subtext);
+    }
+
+    /* セクション */
+    section {
+      padding-bottom: 2.5rem;
+      margin-bottom: 2.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    section:last-of-type {
+      border-bottom: none;
+      margin-bottom: 1.5rem;
+    }
+
+    h2 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 0.5rem;
+    }
+
+    .section-desc {
+      font-size: 0.9rem;
+      color: var(--subtext);
+      margin-bottom: 1.25rem;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86em;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.1rem 0.35rem;
+      color: var(--text);
+    }
+
+    /* 準備するもの */
+    .simple-list {
+      list-style: none;
+      margin-bottom: 1.25rem;
+    }
+
+    .simple-list li {
+      padding: 0.45rem 0;
+      border-bottom: 1px solid rgba(38, 43, 54, 0.5);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.95rem;
+    }
+
+    .simple-list li:last-child {
+      border-bottom: none;
+    }
+
+    .item-name {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .item-val {
+      color: var(--subtext);
+      font-size: 0.9rem;
+    }
+
+    .url-box {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.9rem 1rem;
+    }
+
+    .url-label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--subtext);
+      margin-bottom: 0.45rem;
+    }
+
+    .url-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .url-text {
+      flex: 1 1 240px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.85rem;
+      color: var(--text);
+      word-break: break-all;
+    }
+
+    .btn {
+      padding: 0.45rem 0.9rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--accent);
+      background-color: var(--accent-soft);
+      border: 1px solid rgba(91, 157, 255, 0.35);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background-color: rgba(91, 157, 255, 0.18);
+    }
+
+    .btn-ghost {
+      color: var(--subtext);
+      background-color: transparent;
+      border-color: var(--border);
+    }
+
+    .btn-ghost:hover {
+      color: var(--text);
+      background-color: var(--surface);
+    }
+
+    /* バックアップ注意書き（控えめな左ボーダー） */
+    .callout-warn {
+      background-color: var(--warn-soft);
+      border-left: 3px solid var(--warn);
+      border-radius: 0 var(--radius) var(--radius) 0;
+      padding: 1rem 1.2rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .callout-warn-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #f0c264;
+      margin-bottom: 0.35rem;
+    }
+
+    .callout-warn p {
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .callout-warn p + p {
+      margin-top: 0.35rem;
+      color: var(--subtext);
+      font-size: 0.85rem;
+    }
+
+    /* かんたん4ステップ */
+    .step-list {
+      list-style: none;
+      counter-reset: step;
+    }
+
+    .step-list li {
+      counter-increment: step;
+      position: relative;
+      padding-left: 2.25rem;
+      margin-bottom: 1.4rem;
+    }
+
+    .step-list li:last-child {
+      margin-bottom: 0;
+    }
+
+    .step-list li::before {
+      content: counter(step);
+      position: absolute;
+      left: 0;
+      top: 0.15rem;
+      width: 1.55rem;
+      height: 1.55rem;
+      border-radius: 50%;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-title {
+      font-weight: 700;
+      color: #ffffff;
+      font-size: 0.98rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .step-desc {
+      font-size: 0.9rem;
+      color: var(--subtext);
+    }
+
+    /* パフォーマンス上限表 */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 1rem;
+    }
+
+    table {
+      width: 100%;
+      min-width: 520px;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      text-align: center;
+    }
+
+    th, td {
+      padding: 0.7rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child {
+      text-align: left;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    thead th {
+      background-color: var(--surface);
+      color: var(--subtext);
+      font-weight: 600;
+      font-size: 0.82rem;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .note {
+      font-size: 0.88rem;
+      color: var(--subtext);
+      padding-left: 0.85rem;
+      border-left: 2px solid var(--border);
+    }
+
+    /* チェックリスト */
+    .progress-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.5rem;
+      font-size: 0.88rem;
+      color: var(--subtext);
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background-color: var(--surface);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 1.2rem;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background-color: var(--accent);
+      transition: width 0.2s ease;
+    }
+
+    .checklist {
+      list-style: none;
+    }
+
+    .checklist li {
+      border-bottom: 1px solid rgba(38, 43, 54, 0.55);
+    }
+
+    .checklist li:last-child {
+      border-bottom: none;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.65rem 0.25rem;
+      cursor: pointer;
+      font-size: 0.93rem;
+      color: var(--text);
+    }
+
+    .check-item input[type="checkbox"] {
+      width: 1rem;
+      height: 1rem;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .check-item.done span {
+      color: var(--subtext);
+      text-decoration: line-through;
+    }
+
+    /* FAQ */
+    .faq-item {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .faq-item summary {
+      padding: 0.9rem 0;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .faq-item summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .faq-item summary::after {
+      content: "+";
+      color: var(--subtext);
+      font-size: 1.15rem;
+      font-weight: 400;
+    }
+
+    .faq-item[open] summary::after {
+      content: "−";
+      color: var(--accent);
+    }
+
+    .faq-body {
+      padding: 0 0 1rem;
+      font-size: 0.9rem;
+      color: var(--subtext);
+    }
+
+    /* フッター */
+    footer {
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--subtext);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 1.2rem;
+    }
+
+    /* コピー通知 */
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body style="background-color: #0f1115; color: #e4e7ec;">
+  <main class="container">
+    <header>
+      <div class="doc-label">Quest対応手順メモ</div>
+      <h1>レーナ（Lehner）をQuestで見えるようにするガイド</h1>
+      <p class="lead">無料版の <code>VRCQuestTools v3.0.0</code> だけを使って、PC用アバターをMeta Quest（Android）用に自動変換・アップロードする手順です。</p>
+      <div class="meta-list">
+        <span>所要時間：約10〜15分</span>
+        <span>最終更新 2026/12/20</span>
+      </div>
+    </header>
+
+    <!-- 準備するもの -->
+    <section id="prepare">
+      <h2>準備するもの</h2>
+      <p class="section-desc">いつものPC用プロジェクトに、以下の無料ツールを入れて進めます。</p>
+
+      <ul class="simple-list">
+        <li>
+          <span class="item-name">Unity</span>
+          <span class="item-val"><code>2022.3.22f1</code></span>
+        </li>
+        <li>
+          <span class="item-name">VRCSDK</span>
+          <span class="item-val"><code>3.9.0</code> 以降</span>
+        </li>
+        <li>
+          <span class="item-name">VRCQuestTools（無料版）</span>
+          <span class="item-val"><code>v3.0.0</code>（VCC / ALCOM で導入推奨）</span>
+        </li>
+      </ul>
+
+      <div class="url-box">
+        <span class="url-label">VCC / ALCOM 追加用URL</span>
+        <div class="url-row">
+          <span class="url-text" id="vpm-url">https://kurotu.github.io/vpm-repos/vpm.html</span>
+          <button type="button" class="btn" id="copy-btn" onclick="copyVpmUrl()">URLをコピー</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- バックアップ注意書き -->
+    <div class="callout-warn" role="note">
+      <div class="callout-warn-title">作業の前にバックアップを取ってください</div>
+      <p>万が一に備えて、Unityプロジェクトをフォルダごと別の場所にコピーして保管しておきましょう。</p>
+      <p>VRCQuestToolsは元のアバターを複製して変換するため基本的に安全ですが、念のための保険として残しておくと安心です。</p>
+    </div>
+
+    <!-- かんたん4ステップ -->
+    <section id="steps">
+      <h2>かんたん4ステップ</h2>
+      <p class="section-desc">上から順番に進めるだけで完了します。</p>
+
+      <ol class="step-list">
+        <li>
+          <div class="step-title">VRCQuestTools を入れる</div>
+          <div class="step-desc">上のURLを VCC または ALCOM に追加し、レーナのプロジェクトに <code>VRCQuestTools</code> を導入します。うまくいかない場合は無料版zip内の <code>unitypackage</code> をインポートしてください。</div>
+        </li>
+        <li>
+          <div class="step-title">アバターを自動変換する</div>
+          <div class="step-desc">Unity上部メニューから <code>Tools</code> → <code>VRCQuestTools</code> → <code>Setup Avatar for Mobile</code> を実行します。元のアバターが複製され、見た目のシェーダーが <code>VRChat/Mobile/Toon Standard</code> に自動変換されます。</div>
+        </li>
+        <li>
+          <div class="step-title">Android用に切り替えてアップロードする</div>
+          <div class="step-desc"><code>Switch Build Target to Android</code> でビルドターゲットを切り替え、複製されたQuest用のアバターを選んで「Build &amp; Publish」でアップロードします。</div>
+        </li>
+        <li>
+          <div class="step-title">エラーが出たときだけ対処する</div>
+          <div class="step-desc">アップロードできない場合のみ、<code>Tools</code> → <code>VRCQuestTools</code> から <code>Remove Missing Components</code> または <code>Remove Unsupported Components</code> を実行してください。</div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- VRChat公式 Quest パフォーマンスランク上限表 -->
+    <section id="limits">
+      <h2>VRChat公式 Quest（Android）上限の目安</h2>
+      <p class="section-desc">スマートフォンでは表を横にスクロールできます。</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>項目</th>
+              <th>Good</th>
+              <th>Medium</th>
+              <th>Poor</th>
+              <th>Very Poor</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>ポリゴン数</td>
+              <td>10,000</td>
+              <td>15,000</td>
+              <td>20,000</td>
+              <td>20,000超</td>
+            </tr>
+            <tr>
+              <td>マテリアル数</td>
+              <td>1</td>
+              <td>2</td>
+              <td>4</td>
+              <td>4超</td>
+            </tr>
+            <tr>
+              <td>PhysBoneの数</td>
+              <td>4</td>
+              <td>6</td>
+              <td>8</td>
+              <td>8超</td>
+            </tr>
+            <tr>
+              <td>PhysBone関節数</td>
+              <td>16</td>
+              <td>32</td>
+              <td>64</td>
+              <td>64超</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="note">
+        自動変換のみでは最適化されないため、大抵は <strong>Very Poor</strong> になります。アップロード自体は可能ですが、Quest側から表示するには相手が「Show Avatar」操作を行う必要があります。
+      </p>
+    </section>
+
+    <!-- チェックリスト -->
+    <section id="checklist-section">
+      <h2>作業チェックリスト</h2>
+      <p class="section-desc">進捗はブラウザに自動保存されます。</p>
+
+      <div class="progress-header">
+        <span id="progress-text">0 / 6 完了（0%）</span>
+        <button type="button" class="btn btn-ghost" onclick="resetChecklist()">リセット</button>
+      </div>
+      <div class="progress-bar" aria-hidden="true">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+
+      <ul class="checklist" id="checklist">
+        <li>
+          <label class="check-item">
+            <input type="checkbox" data-id="s0" />
+            <span>プロジェクトをフォルダごとバックアップした</span>
+          </label>
+        </li>
+        <li>
+          <label class="check-item">
+            <input type="checkbox" data-id="s1" />
+            <span>Unity <code>2022.3.22f1</code> / VRCSDK <code>3.9.0</code> 以降を確認した</span>
+          </label>
+        </li>
+        <li>
+          <label class="check-item">
+            <input type="checkbox" data-id="s2" />
+            <span>無料版 <code>VRCQuestTools v3.0.0</code> を導入した</span>
+          </label>
+        </li>
+        <li>
+          <label class="check-item">
+            <input type="checkbox" data-id="s3" />
+            <span><code>Setup Avatar for Mobile</code> で自動変換した</span>
+          </label>
+        </li>
+        <li>
+          <label class="check-item">
+            <input type="checkbox" data-id="s4" />
+            <span>Android用に切り替えてアップロードした</span>
+          </label>
+        </li>
+        <li>
+          <label class="check-item">
+            <input type="checkbox" data-id="s5" />
+            <span>Quest側から「Show Avatar」で表示を確認した</span>
+          </label>
+        </li>
+      </ul>
+    </section>
+
+    <!-- よくある質問 -->
+    <section id="faq">
+      <h2>よくある質問（FAQ）</h2>
+
+      <details class="faq-item">
+        <summary>相手に見えない・ロボットのように表示される</summary>
+        <div class="faq-body">
+          Very Poor 判定のアバターはQuestの初期設定で非表示になります。相手から自分を選択して「Show Avatar」を押してもらってください。
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>髪や服の揺れ（PhysBone）が動かない</summary>
+        <div class="faq-body">
+          Quest版は同時に使えるPhysBoneの数や関節数に上限があるため、優先度の低い揺れものが停止することがあります。
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>VRoid Studio製のアバターも同じ手順でいける？</summary>
+        <div class="faq-body">
+          VRoid製アバターはMobileで使用できない透過表現を多く使うため、変換後に追加の手直しが必要になる場合があります。
+        </div>
+      </details>
+
+      <details class="faq-item">
+        <summary>元のPC用アバターに影響はありませんか？</summary>
+        <div class="faq-body">
+          ありません。VRCQuestToolsはアバターやマテリアルを複製して変換するため、元のPC用データはそのまま残ります。
+        </div>
+      </details>
+    </section>
+
+    <footer>
+      <span>レーナ（Lehner）Quest対応ガイド</span>
+      <div class="footer-links">
+        <a href="https://kurotu.github.io/VRCQuestTools/ja/" target="_blank" rel="noopener noreferrer">公式ドキュメント</a>
+        <a href="https://github.com/kurotu/VRCQuestTools" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">URLをコピーしました</div>
+
+  <script>
+    const STORAGE_KEY = "lehner_quest_simple_checklist_v1";
+    let toastTimer = null;
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 2000);
+    }
+
+    function copyVpmUrl() {
+      const url = document.getElementById("vpm-url").textContent.trim();
+      const btn = document.getElementById("copy-btn");
+
+      const onSuccess = () => {
+        btn.textContent = "コピー済み";
+        showToast("URLをコピーしました");
+        setTimeout(() => {
+          btn.textContent = "URLをコピー";
+        }, 1800);
+      };
+
+      try {
+        const textarea = document.createElement("textarea");
+        textarea.value = url;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textarea);
+        onSuccess();
+      } catch (e) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(onSuccess).catch(() => {});
+        }
+      }
+    }
+
+    function updateProgress() {
+      const boxes = document.querySelectorAll('#checklist input[type="checkbox"]');
+      const total = boxes.length;
+      let checked = 0;
+
+      boxes.forEach((cb) => {
+        const item = cb.closest(".check-item");
+        if (cb.checked) {
+          checked += 1;
+          item.classList.add("done");
+        } else {
+          item.classList.remove("done");
+        }
+      });
+
+      const pct = total > 0 ? Math.round((checked / total) * 100) : 0;
+      document.getElementById("progress-text").textContent = `${checked} / ${total} 完了（${pct}%）`;
+      document.getElementById("progress-fill").style.width = `${pct}%`;
+    }
+
+    function saveChecklist() {
+      const state = {};
+      document.querySelectorAll('#checklist input[type="checkbox"]').forEach((cb) => {
+        state[cb.dataset.id] = cb.checked;
+      });
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function loadChecklist() {
+      let state = {};
+      try {
+        state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      } catch (e) {}
+
+      document.querySelectorAll('#checklist input[type="checkbox"]').forEach((cb) => {
+        cb.checked = Boolean(state[cb.dataset.id]);
+        cb.addEventListener("change", () => {
+          saveChecklist();
+          updateProgress();
+        });
+      });
+
+      updateProgress();
+    }
+
+    function resetChecklist() {
+      document.querySelectorAll('#checklist input[type="checkbox"]').forEach((cb) => {
+        cb.checked = false;
+      });
+      saveChecklist();
+      updateProgress();
+      showToast("チェックをリセットしました");
+    }
+
+    document.addEventListener("DOMContentLoaded", loadChecklist);
+  </script>
+</body>
+</html>
