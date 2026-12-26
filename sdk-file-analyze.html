@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VX3 SDK v0.1.5 File Dependency Analyzer</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --panel: #11182c;
+    --panel-2: #161f38;
+    --border: #253252;
+    --text: #e6edf7;
+    --muted: #8b9bb8;
+    --cyan: #22d3ee;
+    --emerald: #10b981;
+    --amber: #f59e0b;
+    --rose: #f43f5e;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+  .app {
+    display: grid;
+    grid-template-rows: 54px 1fr;
+    grid-template-columns: 290px 1fr 340px;
+    height: 100vh;
+  }
+  header {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    gap: 14px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 14.5px;
+    white-space: nowrap;
+  }
+  .badge {
+    font-size: 11px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(34, 211, 238, 0.12);
+    color: var(--cyan);
+    border: 1px solid rgba(34, 211, 238, 0.35);
+  }
+  .badge.ok {
+    background: rgba(16, 185, 129, 0.12);
+    color: var(--emerald);
+    border-color: rgba(16, 185, 129, 0.35);
+  }
+  .badge.warn {
+    background: rgba(244, 63, 94, 0.14);
+    color: var(--rose);
+    border-color: rgba(244, 63, 94, 0.4);
+  }
+  .view-tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--bg);
+    padding: 4px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+  }
+  .view-tab {
+    padding: 5px 12px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .view-tab.active {
+    background: rgba(34, 211, 238, 0.16);
+    color: var(--cyan);
+  }
+  .stats {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: nowrap;
+  }
+  .stats strong { color: var(--text); }
+  aside {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  aside.inspector {
+    border-right: none;
+    border-left: 1px solid var(--border);
+  }
+  .section-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin: 0 0 7px 0;
+    font-weight: 700;
+  }
+  input[type="search"], select {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    outline: none;
+  }
+  input[type="search"]:focus, select:focus { border-color: var(--cyan); }
+  .presets, .seg-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .seg-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+  .btn {
+    padding: 6px 8px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 11.5px;
+    cursor: pointer;
+    text-align: center;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .btn.left { text-align: left; }
+  .btn:hover:not(:disabled) { border-color: var(--cyan); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.active {
+    background: rgba(34, 211, 238, 0.16);
+    border-color: var(--cyan);
+    color: var(--cyan);
+    font-weight: 600;
+  }
+  .group-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .group-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .group-item:hover { background: var(--panel-2); }
+  .swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+  .group-count {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  main.canvas-wrap {
+    position: relative;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, #121c38 0%, #090e1c 75%);
+  }
+  svg#graph {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+  }
+  svg#graph.grabbing { cursor: grabbing; }
+  .matrix-wrap {
+    position: absolute;
+    inset: 0;
+    overflow: auto;
+    padding: 20px;
+    display: none;
+  }
+  .matrix-wrap.active { display: block; }
+  .matrix-table {
+    border-collapse: collapse;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+  }
+  .matrix-table th, .matrix-table td {
+    border: 1px solid #1d2944;
+    padding: 0;
+    text-align: center;
+  }
+  .matrix-col-head {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    padding: 6px 3px !important;
+    color: var(--muted);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    max-height: 180px;
+  }
+  .matrix-row-head {
+    text-align: right !important;
+    padding: 2px 8px !important;
+    color: var(--muted);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    position: sticky;
+    left: 0;
+    background: #0d1428;
+    z-index: 2;
+  }
+  .matrix-row-head:hover, .matrix-col-head:hover,
+  .matrix-row-head.hl, .matrix-col-head.hl {
+    color: var(--cyan);
+    background: #172445;
+  }
+  .matrix-cell {
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
+    cursor: pointer;
+  }
+  .matrix-cell.diag { background: rgba(255, 255, 255, 0.03); }
+  .matrix-cell.on-import { background: rgba(34, 211, 238, 0.78); }
+  .matrix-cell.on-type { background: rgba(168, 85, 247, 0.75); }
+  .matrix-cell.on-reexport { background: rgba(16, 185, 129, 0.8); }
+  .matrix-cell.on-require { background: rgba(245, 158, 11, 0.8); }
+  .matrix-cell.on-test-target { background: rgba(251, 113, 133, 0.8); }
+  .matrix-tooltip {
+    position: fixed;
+    pointer-events: none;
+    background: rgba(11, 16, 32, 0.96);
+    border: 1px solid var(--cyan);
+    border-radius: 7px;
+    padding: 6px 9px;
+    font-size: 11.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--text);
+    z-index: 50;
+    display: none;
+  }
+  .toolbar {
+    position: absolute;
+    bottom: 14px;
+    right: 14px;
+    display: flex;
+    gap: 6px;
+    background: rgba(17, 24, 44, 0.9);
+    border: 1px solid var(--border);
+    padding: 6px;
+    border-radius: 10px;
+    backdrop-filter: blur(6px);
+  }
+  .toolbar button {
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .toolbar button:hover { border-color: var(--cyan); color: var(--cyan); }
+  .legend {
+    position: absolute;
+    bottom: 14px;
+    left: 14px;
+    display: flex;
+    gap: 12px;
+    font-size: 11px;
+    color: var(--muted);
+    background: rgba(17, 24, 44, 0.88);
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+    border-radius: 8px;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .card {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px 12px;
+  }
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    word-break: break-all;
+  }
+  .kv-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .kv {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 8px;
+  }
+  .kv .k { font-size: 10px; color: var(--muted); }
+  .kv .v { font-size: 13px; font-weight: 700; margin-top: 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .chip {
+    font-size: 11px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .chip.node-builtin { border-color: rgba(245, 158, 11, 0.5); color: var(--amber); }
+  .link-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 170px;
+    overflow-y: auto;
+  }
+  .link-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 7px;
+    border-radius: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    font-size: 11.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    cursor: pointer;
+    color: var(--text);
+    text-align: left;
+  }
+  .link-item:hover { border-color: var(--cyan); color: var(--cyan); }
+  .edge-kind { font-size: 10px; color: var(--muted); flex-shrink: 0; }
+  .edge {
+    fill: none;
+    stroke: #3b4f7a;
+    stroke-opacity: 0.42;
+    stroke-width: 1.2;
+  }
+  .edge.hidden-bg { stroke-opacity: 0; pointer-events: none; }
+  .edge.dim { stroke-opacity: 0.07; }
+  .edge.out { stroke: var(--cyan); stroke-opacity: 0.95; stroke-width: 2.1; }
+  .edge.in { stroke: var(--emerald); stroke-opacity: 0.95; stroke-width: 2.1; }
+  .edge-weight {
+    fill: #b9c8e4;
+    font-size: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    pointer-events: none;
+  }
+  .node-g { cursor: pointer; }
+  .node-g.dim { opacity: 0.16; }
+  .node-circle { stroke: #090e1c; stroke-width: 1.6; }
+  .node-g.selected .node-circle { stroke: #ffffff; stroke-width: 2.8; }
+  .node-label {
+    fill: #d8e2f3;
+    font-size: 10.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    pointer-events: none;
+    text-shadow: 0 1px 3px #050814;
+  }
+  .tier-header {
+    fill: #7f91b3;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    pointer-events: none;
+  }
+  .tier-col {
+    fill: rgba(255, 255, 255, 0.015);
+    stroke: rgba(37, 50, 82, 0.55);
+    stroke-dasharray: 4 4;
+    rx: 10;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <span>VX3 SDK File Dependency Analyzer</span>
+      <span class="badge" id="pkg-version"></span>
+      <span class="badge" id="cycle-badge"></span>
+    </div>
+
+    <div class="view-tabs">
+      <button class="view-tab active" data-view="graph">Graph</button>
+      <button class="view-tab" data-view="modules">Module Map</button>
+      <button class="view-tab" data-view="matrix">Matrix</button>
+    </div>
+
+    <div class="stats">
+      <span>Files: <strong id="stat-nodes">0</strong></span>
+      <span>Edges: <strong id="stat-edges">0</strong></span>
+      <span>LOC: <strong id="stat-loc">0</strong></span>
+    </div>
+  </header>
+
+  <aside>
+    <div>
+      <div class="section-title">Search Files / Symbols</div>
+      <input type="search" id="search-input" placeholder="Filter by path, export, dep..." />
+    </div>
+
+    <div>
+      <div class="section-title">View Presets</div>
+      <div class="presets">
+        <button class="btn left active" data-preset="src">SDK Core (src/)</button>
+        <button class="btn left" data-preset="cli">CLI &amp; Commands</button>
+        <button class="btn left" data-preset="frontend">React &amp; Vue</button>
+        <button class="btn left" data-preset="tests">Tests + Source</button>
+        <button class="btn left" data-preset="all" style="grid-column: 1 / -1;">All Files (src + scripts + test + packages)</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">Focus Subgraph (Hop Depth)</div>
+      <div class="seg-3">
+        <button class="btn active" data-hop="all">All</button>
+        <button class="btn" data-hop="1" id="hop-1" disabled>1-Hop</button>
+        <button class="btn" data-hop="2" id="hop-2" disabled>2-Hop</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">Edge Clarity Mode</div>
+      <div class="seg-3">
+        <button class="btn active" data-edge="all">All Edges</button>
+        <button class="btn" data-edge="focus">Focus Only</button>
+        <button class="btn" data-edge="runtime">No Types</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">Graph Layout</div>
+      <select id="layout-select">
+        <option value="layered">Layered Architecture (Left → Right)</option>
+        <option value="force">Force-Directed (Interactive)</option>
+        <option value="circular">Circular (By Module)</option>
+      </select>
+    </div>
+
+    <div>
+      <div class="section-title">Module Groups</div>
+      <div class="group-list" id="group-list"></div>
+    </div>
+  </aside>
+
+  <main class="canvas-wrap">
+    <svg id="graph">
+      <defs>
+        <marker id="arrow-default" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#526a9c" />
+        </marker>
+        <marker id="arrow-out" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee" />
+        </marker>
+        <marker id="arrow-in" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
+        </marker>
+      </defs>
+      <g id="viewport">
+        <g id="tiers-layer"></g>
+        <g id="edges-layer"></g>
+        <g id="nodes-layer"></g>
+      </g>
+    </svg>
+
+    <div class="matrix-wrap" id="matrix-wrap"></div>
+    <div class="matrix-tooltip" id="matrix-tooltip"></div>
+
+    <div class="legend" id="legend">
+      <span><i class="dot" style="background: var(--cyan)"></i> Outgoing (Imports)</span>
+      <span><i class="dot" style="background: var(--emerald)"></i> Incoming (Imported By)</span>
+    </div>
+    <div class="toolbar" id="toolbar">
+      <button id="zoom-in" title="Zoom In">+</button>
+      <button id="zoom-out" title="Zoom Out">-</button>
+      <button id="zoom-fit" title="Fit to Screen">Fit</button>
+      <button id="clear-sel" title="Clear Selection">Clear</button>
+    </div>
+  </main>
+
+  <aside class="inspector" id="inspector"></aside>
+</div>
+
+<script>
+const GRAPH_DATA = {"packageName":"vx3","version":"0.1.5","gitRef":"303e797","generatedAt":"2026-12-26T20:06:27.191Z","cycles":[],"nodes":[{"id":"packages/hardhat/contract/FileTimestamp.sol","label":"FileTimestamp.sol","group":"packages","lines":25,"bytes":618,"extDeps":["hardhat/console.sol"],"exports":[],"inDegree":0,"outDegree":0},{"id":"packages/hardhat/hardhat.config.ts","label":"hardhat.config.ts","group":"packages","lines":21,"bytes":389,"extDeps":["@nomicfoundation/hardhat-toolbox","hardhat/config"],"exports":["default"],"inDegree":0,"outDegree":0},{"id":"packages/hardhat/scripts/deploy.ts","label":"deploy.ts","group":"packages","lines":20,"bytes":433,"extDeps":["hardhat"],"exports":[],"inDegree":0,"outDegree":0},{"id":"packages/react-template/src/App.tsx","label":"App.tsx","group":"packages","lines":28,"bytes":924,"extDeps":["react","vx3/react"],"exports":["default"],"inDegree":1,"outDegree":0},{"id":"packages/react-template/src/components/Payment.tsx","label":"Payment.tsx","group":"packages","lines":256,"bytes":7589,"extDeps":["react"],"exports":["Payment","default"],"inDegree":0,"outDegree":1},{"id":"packages/react-template/src/components/WalletConnect.tsx","label":"WalletConnect.tsx","group":"packages","lines":132,"bytes":3743,"extDeps":["react"],"exports":["WalletConnect","default"],"inDegree":0,"outDegree":1},{"id":"packages/react-template/src/components/amount.ts","label":"amount.ts","group":"packages","lines":26,"bytes":992,"extDeps":[],"exports":["ethToWei","ethToWeiHex"],"inDegree":2,"outDegree":0},{"id":"packages/react-template/src/components/hooks/index.ts","label":"index.ts","group":"packages","lines":5,"bytes":200,"extDeps":[],"exports":[],"inDegree":1,"outDegree":4},{"id":"packages/react-template/src/components/hooks/use-payment-dialog.ts","label":"use-payment-dialog.ts","group":"packages","lines":42,"bytes":1228,"extDeps":["react"],"exports":["usePaymentDialog"],"inDegree":1,"outDegree":0},{"id":"packages/react-template/src/components/hooks/use-payment-status.ts","label":"use-payment-status.ts","group":"packages","lines":51,"bytes":1590,"extDeps":["react"],"exports":["usePaymentStatus"],"inDegree":1,"outDegree":0},{"id":"packages/react-template/src/components/hooks/use-payment.ts","label":"use-payment.ts","group":"packages","lines":118,"bytes":3828,"extDeps":["react"],"exports":["usePayment"],"inDegree":1,"outDegree":1},{"id":"packages/react-template/src/components/hooks/use-wallet.ts","label":"use-wallet.ts","group":"packages","lines":182,"bytes":5395,"extDeps":["react"],"exports":["useWallet"],"inDegree":1,"outDegree":1},{"id":"packages/react-template/src/components/hooks/wallet-types.ts","label":"wallet-types.ts","group":"packages","lines":43,"bytes":1434,"extDeps":[],"exports":["Eip1193Provider","WalletStatus","WalletState","UseWalletOptions"],"inDegree":1,"outDegree":0},{"id":"packages/react-template/src/main.tsx","label":"main.tsx","group":"packages","lines":10,"bytes":215,"extDeps":["react","react-dom/client"],"exports":[],"inDegree":0,"outDegree":1},{"id":"packages/react-template/vite.config.ts","label":"vite.config.ts","group":"packages","lines":18,"bytes":513,"extDeps":["@vitejs/plugin-react","vite"],"exports":["default"],"inDegree":0,"outDegree":0},{"id":"packages/react-template/vx.config.js","label":"vx.config.js","group":"packages","lines":14,"bytes":348,"extDeps":["vx3/core/config"],"exports":[],"inDegree":0,"outDegree":0},{"id":"packages/template/contracts/Sample.sol","label":"Sample.sol","group":"packages","lines":10,"bytes":224,"extDeps":[],"exports":[],"inDegree":0,"outDegree":0},{"id":"packages/template/sample.js","label":"sample.js","group":"packages","lines":6,"bytes":83,"extDeps":[],"exports":[],"inDegree":0,"outDegree":0},{"id":"packages/template/sample.sol","label":"sample.sol","group":"packages","lines":8,"bytes":204,"extDeps":[],"exports":[],"inDegree":0,"outDegree":0},{"id":"packages/vue-template/src/App.vue","label":"App.vue","group":"packages","lines":45,"bytes":884,"extDeps":[],"exports":[],"inDegree":1,"outDegree":1},{"id":"packages/vue-template/src/components/PaymentWidget.vue","label":"PaymentWidget.vue","group":"packages","lines":123,"bytes":2583,"extDeps":["vue"],"exports":[],"inDegree":1,"outDegree":1},{"id":"packages/vue-template/src/components/amount.ts","label":"amount.ts","group":"packages","lines":26,"bytes":992,"extDeps":[],"exports":["ethToWei","ethToWeiHex"],"inDegree":1,"outDegree":0},{"id":"packages/vue-template/src/main.ts","label":"main.ts","group":"packages","lines":5,"bytes":93,"extDeps":["vue"],"exports":[],"inDegree":0,"outDegree":1},{"id":"packages/vue-template/vite.config.ts","label":"vite.config.ts","group":"packages","lines":18,"bytes":507,"extDeps":["@vitejs/plugin-vue","vite"],"exports":["default"],"inDegree":0,"outDegree":0},{"id":"packages/vue-template/vx.config.js","label":"vx.config.js","group":"packages","lines":14,"bytes":348,"extDeps":["vx3/core/config"],"exports":[],"inDegree":0,"outDegree":0},{"id":"scripts/build-esm.mjs","label":"build-esm.mjs","group":"scripts","lines":99,"bytes":2869,"extDeps":["node:child_process","node:fs","node:path","node:url"],"exports":["instance","vx","data","getRpcUrl","getBlockNumber","getBalance","getGasFees","payment","nft","mintNFT","Payment","SendPayment","ConnectWallet","GasTracker","NFTMinter","usePayment","usePaymentStatus","usePaymentDialog","useWallet","useGasTracker","useNFTMinter","default"],"inDegree":0,"outDegree":0},{"id":"scripts/deploy.ts","label":"deploy.ts","group":"scripts","lines":14,"bytes":323,"extDeps":["hardhat"],"exports":[],"inDegree":0,"outDegree":0},{"id":"src/cli.ts","label":"cli.ts","group":"entry","lines":7,"bytes":108,"extDeps":[],"exports":[],"inDegree":0,"outDegree":1},{"id":"src/command/cmd.ts","label":"cmd.ts","group":"command","lines":308,"bytes":8815,"extDeps":["fs","path"],"exports":["default"],"inDegree":1,"outDegree":13},{"id":"src/command/compile.ts","label":"compile.ts","group":"command","lines":148,"bytes":4787,"extDeps":["@vx3/solc-compiler","path"],"exports":["handleCompileCommand"],"inDegree":1,"outDegree":1},{"id":"src/command/dash.ts","label":"dash.ts","group":"command","lines":15,"bytes":499,"extDeps":[],"exports":["handleDashCommand"],"inDegree":1,"outDegree":1},{"id":"src/command/gas.ts","label":"gas.ts","group":"command","lines":66,"bytes":1981,"extDeps":[],"exports":["handleGasCommand"],"inDegree":1,"outDegree":2},{"id":"src/command/generate.ts","label":"generate.ts","group":"command","lines":334,"bytes":9046,"extDeps":["fs","path"],"exports":["TemplateName","GenerateOptions","AVAILABLE_TEMPLATES","isTemplateName","generateTemplate","handleGenerateCommand"],"inDegree":1,"outDegree":1},{"id":"src/command/input.ts","label":"input.ts","group":"command","lines":47,"bytes":1302,"extDeps":["node:process","node:readline"],"exports":["default"],"inDegree":1,"outDegree":1},{"id":"src/command/ipfs.ts","label":"ipfs.ts","group":"command","lines":38,"bytes":973,"extDeps":[],"exports":["handleIpfsCommand"],"inDegree":1,"outDegree":1},{"id":"src/command/nft.ts","label":"nft.ts","group":"command","lines":122,"bytes":3385,"extDeps":[],"exports":["handleNftCommand"],"inDegree":1,"outDegree":2},{"id":"src/command/pay.ts","label":"pay.ts","group":"command","lines":104,"bytes":2773,"extDeps":[],"exports":["handlePayCommand"],"inDegree":1,"outDegree":2},{"id":"src/command/pjmake.ts","label":"pjmake.ts","group":"command","lines":100,"bytes":3760,"extDeps":["fs","path"],"exports":["init"],"inDegree":2,"outDegree":1},{"id":"src/command/rpc.ts","label":"rpc.ts","group":"command","lines":316,"bytes":8882,"extDeps":[],"exports":["handleRpcCommand"],"inDegree":0,"outDegree":1},{"id":"src/command/setup.ts","label":"setup.ts","group":"command","lines":228,"bytes":7939,"extDeps":["fs","path"],"exports":["setup"],"inDegree":1,"outDegree":1},{"id":"src/config.ts","label":"config.ts","group":"entry","lines":44,"bytes":1514,"extDeps":["node:fs","node:path"],"exports":["SDK_VERSION","SDK_PACKAGE_NAME","SDK_DEPENDENCY_RANGE","API_VERSION","NAME"],"inDegree":7,"outDegree":0},{"id":"src/core/config.ts","label":"config.ts","group":"core","lines":328,"bytes":10082,"extDeps":["node:fs","node:module","node:path"],"exports":["RpcProtocol","RpcConfig","RpcConfigArray","CompilerConfig","VxConfigError","LoadOptions","loadVxConfig","loadCompilerConfig","validateRpcConfigArray","toRpcUrl","getRpcEndpoints","getFirstRpcUrl","getIpfsEntries","DEFAULT_VX_CONFIG","writeVxConfig"],"inDegree":10,"outDegree":0},{"id":"src/core/contract.ts","label":"contract.ts","group":"core","lines":54,"bytes":1502,"extDeps":[],"exports":["getRpcUrl","Instance","instance","default"],"inDegree":6,"outDegree":1},{"id":"src/core/data/index.ts","label":"index.ts","group":"core","lines":94,"bytes":2792,"extDeps":[],"exports":["getBlockNumber","getBalance","GasFees","getGasFees"],"inDegree":8,"outDegree":1},{"id":"src/core/ipfs.ts","label":"ipfs.ts","group":"core","lines":106,"bytes":2664,"extDeps":[],"exports":["IpfsApi","IpfsEntry","loadVxConfig","findIpfsEntries","fetchFromGateway","fetchCid"],"inDegree":2,"outDegree":1},{"id":"src/core/rpc/client.ts","label":"client.ts","group":"core","lines":59,"bytes":1622,"extDeps":[],"exports":["jsonRpcCall","formatUnits","formatEther"],"inDegree":3,"outDegree":0},{"id":"src/core/rpc/command.ts","label":"command.ts","group":"core","lines":50,"bytes":1217,"extDeps":["node:process"],"exports":["rpc"],"inDegree":1,"outDegree":2},{"id":"src/core/rpc/config.ts","label":"config.ts","group":"core","lines":12,"bytes":391,"extDeps":[],"exports":["rpc_create_config"],"inDegree":1,"outDegree":1},{"id":"src/core/rpc/connect.ts","label":"connect.ts","group":"core","lines":23,"bytes":747,"extDeps":[],"exports":["load_rpc_config","view_rpc_config"],"inDegree":1,"outDegree":1},{"id":"src/core/rpc/manager.ts","label":"manager.ts","group":"core","lines":176,"bytes":5139,"extDeps":["fs","path"],"exports":["saveRpcConfig","loadRpcConfig","listRpcConfigs","createDefaultRpcConfig","addRpcEndpoint","displayRpcConfig"],"inDegree":3,"outDegree":1},{"id":"src/core/sdk.ts","label":"sdk.ts","group":"core","lines":6,"bytes":131,"extDeps":[],"exports":[],"inDegree":0,"outDegree":1},{"id":"src/examples/rpc-examples.ts","label":"rpc-examples.ts","group":"other","lines":76,"bytes":2193,"extDeps":[],"exports":["runExamples"],"inDegree":0,"outDegree":1},{"id":"src/front_api/amount.ts","label":"amount.ts","group":"front_api/react","lines":26,"bytes":992,"extDeps":[],"exports":["ethToWei","ethToWeiHex"],"inDegree":5,"outDegree":0},{"id":"src/front_api/components/ConnectWallet.ts","label":"ConnectWallet.ts","group":"front_api/react","lines":136,"bytes":3436,"extDeps":["react"],"exports":["ConnectWallet","default"],"inDegree":1,"outDegree":2},{"id":"src/front_api/components/GasTracker.ts","label":"GasTracker.ts","group":"front_api/react","lines":128,"bytes":3606,"extDeps":["react"],"exports":["GasTracker","default"],"inDegree":1,"outDegree":2},{"id":"src/front_api/components/NFTMinter.ts","label":"NFTMinter.ts","group":"front_api/react","lines":170,"bytes":4905,"extDeps":["react"],"exports":["NFTMinter","default"],"inDegree":2,"outDegree":3},{"id":"src/front_api/components/SendPayment.ts","label":"SendPayment.ts","group":"front_api/react","lines":5,"bytes":107,"extDeps":[],"exports":["default"],"inDegree":1,"outDegree":1},{"id":"src/front_api/gas.ts","label":"gas.ts","group":"front_api/react","lines":79,"bytes":2471,"extDeps":[],"exports":["DEFAULT_BROWSER_RPC_URL","fetchGasFeeData"],"inDegree":7,"outDegree":2},{"id":"src/front_api/hooks/index.ts","label":"index.ts","group":"front_api/react","lines":7,"bytes":300,"extDeps":[],"exports":[],"inDegree":0,"outDegree":6},{"id":"src/front_api/hooks/use-gas-tracker.ts","label":"use-gas-tracker.ts","group":"front_api/react","lines":39,"bytes":1216,"extDeps":["react"],"exports":["useGasTracker"],"inDegree":3,"outDegree":2},{"id":"src/front_api/hooks/use-nft-minter.ts","label":"use-nft-minter.ts","group":"front_api/react","lines":213,"bytes":5725,"extDeps":["react"],"exports":["computeTotalEth","mintViaApi","mintViaRpc","mintViaWallet","useNFTMinter"],"inDegree":4,"outDegree":6},{"id":"src/front_api/hooks/use-payment-dialog.ts","label":"use-payment-dialog.ts","group":"front_api/react","lines":23,"bytes":678,"extDeps":["react"],"exports":["usePaymentDialog"],"inDegree":2,"outDegree":1},{"id":"src/front_api/hooks/use-payment-status.ts","label":"use-payment-status.ts","group":"front_api/react","lines":37,"bytes":962,"extDeps":["react"],"exports":["usePaymentStatus"],"inDegree":2,"outDegree":1},{"id":"src/front_api/hooks/use-payment.ts","label":"use-payment.ts","group":"front_api/react","lines":69,"bytes":1853,"extDeps":["react"],"exports":["usePayment"],"inDegree":2,"outDegree":2},{"id":"src/front_api/hooks/use-wallet.ts","label":"use-wallet.ts","group":"front_api/react","lines":133,"bytes":3652,"extDeps":["react"],"exports":["useWallet"],"inDegree":5,"outDegree":2},{"id":"src/front_api/payment.ts","label":"payment.ts","group":"front_api/react","lines":240,"bytes":6489,"extDeps":["react"],"exports":["Payment","default"],"inDegree":3,"outDegree":3},{"id":"src/front_api/react.ts","label":"react.ts","group":"front_api/react","lines":57,"bytes":1320,"extDeps":[],"exports":["sendETHRequestQuery"],"inDegree":3,"outDegree":13},{"id":"src/front_api/rpc-payment.ts","label":"rpc-payment.ts","group":"front_api/react","lines":104,"bytes":2846,"extDeps":[],"exports":["payViaRpc","payViaWallet","payViaApi"],"inDegree":4,"outDegree":4},{"id":"src/front_api/vue.ts","label":"vue.ts","group":"front_api/vue","lines":28,"bytes":697,"extDeps":[],"exports":[],"inDegree":1,"outDegree":8},{"id":"src/front_api/vue/components/ConnectWallet.ts","label":"ConnectWallet.ts","group":"front_api/vue","lines":146,"bytes":3931,"extDeps":["vue"],"exports":["ConnectWallet","default"],"inDegree":1,"outDegree":1},{"id":"src/front_api/vue/components/GasTracker.ts","label":"GasTracker.ts","group":"front_api/vue","lines":128,"bytes":3998,"extDeps":["vue"],"exports":["GasTracker","default"],"inDegree":1,"outDegree":1},{"id":"src/front_api/vue/components/NFTMinter.ts","label":"NFTMinter.ts","group":"front_api/vue","lines":193,"bytes":6487,"extDeps":["vue"],"exports":["NFTMinter","default"],"inDegree":1,"outDegree":3},{"id":"src/front_api/vue/components/SendPayment.ts","label":"SendPayment.ts","group":"front_api/vue","lines":227,"bytes":8100,"extDeps":["vue"],"exports":["SendPayment","default"],"inDegree":1,"outDegree":5},{"id":"src/front_api/vue/composables/use-gas-tracker.ts","label":"use-gas-tracker.ts","group":"front_api/vue","lines":39,"bytes":1038,"extDeps":["vue"],"exports":["useGasTracker"],"inDegree":2,"outDegree":2},{"id":"src/front_api/vue/composables/use-wallet.ts","label":"use-wallet.ts","group":"front_api/vue","lines":116,"bytes":3278,"extDeps":["vue"],"exports":["useWallet"],"inDegree":3,"outDegree":1},{"id":"src/index.browser.ts","label":"index.browser.ts","group":"entry","lines":66,"bytes":1345,"extDeps":[],"exports":["default"],"inDegree":0,"outDegree":8},{"id":"src/index.ts","label":"index.ts","group":"entry","lines":121,"bytes":3460,"extDeps":["vx3"],"exports":["Payment","SendPayment","ConnectWallet","GasTracker","NFTMinter","usePayment","usePaymentStatus","usePaymentDialog","useWallet","useGasTracker","useNFTMinter","default"],"inDegree":2,"outDegree":9},{"id":"src/libs/builder.ts","label":"builder.ts","group":"libs","lines":47,"bytes":1183,"extDeps":["fs","path"],"exports":["buildPackageJson","createPackageJson"],"inDegree":2,"outDegree":1},{"id":"src/libs/html.ts","label":"html.ts","group":"libs","lines":16,"bytes":563,"extDeps":[],"exports":["escapeHtml","toSafeInlineJson"],"inDegree":2,"outDegree":0},{"id":"src/nft/index.ts","label":"index.ts","group":"nft","lines":85,"bytes":3335,"extDeps":["ethers"],"exports":["mintNFT","default"],"inDegree":4,"outDegree":1},{"id":"src/payment/index.ts","label":"index.ts","group":"payment","lines":58,"bytes":1643,"extDeps":["ethers"],"exports":["SendPaymentOptions","SendPaymentResult","sendPayment","default"],"inDegree":6,"outDegree":0},{"id":"src/server/dashboard.ts","label":"dashboard.ts","group":"server","lines":160,"bytes":4855,"extDeps":["child_process","http"],"exports":["startDashboard"],"inDegree":1,"outDegree":5},{"id":"src/server/dashview.ts","label":"dashview.ts","group":"server","lines":430,"bytes":20151,"extDeps":[],"exports":["default"],"inDegree":1,"outDegree":2},{"id":"src/server/dev.ts","label":"dev.ts","group":"server","lines":402,"bytes":14226,"extDeps":["http","net"],"exports":["isAllowedOrigin","default"],"inDegree":2,"outDegree":6},{"id":"src/server/sse.ts","label":"sse.ts","group":"server","lines":85,"bytes":2293,"extDeps":["http"],"exports":["SseHub","RpcPollOptions","startRpcPolling"],"inDegree":3,"outDegree":1},{"id":"src/server/webview.ts","label":"webview.ts","group":"server","lines":327,"bytes":16456,"extDeps":[],"exports":["default"],"inDegree":1,"outDegree":2},{"id":"src/types/front_components.ts","label":"front_components.ts","group":"types","lines":80,"bytes":1757,"extDeps":["react"],"exports":["WalletState","ConnectWalletProps","GasFeeData","GasTrackerProps","NFTMintMode","NFTMintStatus","NFTMintOptions","NFTMintResult","NFTMintState","NFTMinterProps"],"inDegree":12,"outDegree":0},{"id":"src/types/nft.ts","label":"nft.ts","group":"types","lines":26,"bytes":767,"extDeps":["ethers"],"exports":["MintNFTOptions","MintNFTResult"],"inDegree":3,"outDegree":0},{"id":"src/types/payment.ts","label":"payment.ts","group":"types","lines":61,"bytes":1683,"extDeps":["react"],"exports":["PaymentMode","PaymentStatus","PaymentResult","PaymentOptions","PaymentProps","PaymentState","PaymentDialogControl"],"inDegree":10,"outDegree":0},{"id":"src/types/wallet.ts","label":"wallet.ts","group":"types","lines":43,"bytes":1434,"extDeps":[],"exports":["Eip1193Provider","WalletStatus","WalletState","UseWalletOptions"],"inDegree":8,"outDegree":0},{"id":"test/cli/cli.test.js","label":"cli.test.js","group":"test","lines":199,"bytes":7103,"extDeps":["child_process","fs","os","path"],"exports":[],"inDegree":0,"outDegree":0},{"id":"test/cli/generate.test.js","label":"generate.test.js","group":"test","lines":254,"bytes":9309,"extDeps":["child_process","fs","os","path"],"exports":[],"inDegree":0,"outDegree":1},{"id":"test/core/config.test.js","label":"config.test.js","group":"test","lines":220,"bytes":6904,"extDeps":["fs","os","path"],"exports":[],"inDegree":0,"outDegree":1},{"id":"test/core/data.test.js","label":"data.test.js","group":"test","lines":73,"bytes":2274,"extDeps":[],"exports":[],"inDegree":0,"outDegree":1},{"id":"test/core/ipfs.test.js","label":"ipfs.test.js","group":"test","lines":182,"bytes":6513,"extDeps":["fs","os","path"],"exports":[],"inDegree":0,"outDegree":1},{"id":"test/core/rpc.test.js","label":"rpc.test.js","group":"test","lines":153,"bytes":5491,"extDeps":["fs","os","path"],"exports":[],"inDegree":0,"outDegree":1},{"id":"test/exports-esm.test.js","label":"exports-esm.test.js","group":"test","lines":192,"bytes":6277,"extDeps":["node:child_process","node:fs","node:path"],"exports":[],"inDegree":0,"outDegree":0},{"id":"test/exports-no-react.test.js","label":"exports-no-react.test.js","group":"test","lines":106,"bytes":3148,"extDeps":["node:child_process","node:module","node:path"],"exports":[],"inDegree":0,"outDegree":0},{"id":"test/exports.test.js","label":"exports.test.js","group":"test","lines":24,"bytes":806,"extDeps":[],"exports":[],"inDegree":0,"outDegree":1},{"id":"test/front_api/amount.test.js","label":"amount.test.js","group":"test","lines":48,"bytes":1397,"extDeps":[],"exports":[],"inDegree":0,"outDegree":1},{"id":"test/front_api/components.test.js","label":"components.test.js","group":"test","lines":49,"bytes":1936,"extDeps":[],"exports":[],"inDegree":0,"outDegree":3},{"id":"test/front_api/gas.test.js","label":"gas.test.js","group":"test","lines":134,"bytes":3889,"extDeps":[],"exports":[],"inDegree":0,"outDegree":1},{"id":"test/front_api/nft-minter.test.js","label":"nft-minter.test.js","group":"test","lines":276,"bytes":7544,"extDeps":["react","react-dom/server"],"exports":[],"inDegree":0,"outDegree":2},{"id":"test/front_api/rpc-payment.test.js","label":"rpc-payment.test.js","group":"test","lines":321,"bytes":9285,"extDeps":["react","react-dom/server"],"exports":[],"inDegree":0,"outDegree":2},{"id":"test/help.test.js","label":"help.test.js","group":"test","lines":27,"bytes":948,"extDeps":["child_process","path"],"exports":[],"inDegree":0,"outDegree":0},{"id":"test/libs/builder.test.js","label":"builder.test.js","group":"test","lines":73,"bytes":2444,"extDeps":["fs","os","path"],"exports":[],"inDegree":0,"outDegree":2},{"id":"test/nft.test.js","label":"nft.test.js","group":"test","lines":215,"bytes":6614,"extDeps":["node:fs","node:path"],"exports":[],"inDegree":0,"outDegree":1},{"id":"test/payment.test.js","label":"payment.test.js","group":"test","lines":193,"bytes":5888,"extDeps":["node:fs","node:path"],"exports":[],"inDegree":0,"outDegree":1},{"id":"test/server/api-pay.test.js","label":"api-pay.test.js","group":"test","lines":229,"bytes":7142,"extDeps":["http"],"exports":[],"inDegree":0,"outDegree":2},{"id":"test/server/sse.test.js","label":"sse.test.js","group":"test","lines":80,"bytes":1884,"extDeps":[],"exports":[],"inDegree":0,"outDegree":1},{"id":"test/vxc/compiler.test.js","label":"compiler.test.js","group":"test","lines":212,"bytes":8277,"extDeps":["@vx3/solc-compiler","fs","os","path"],"exports":[],"inDegree":0,"outDegree":0},{"id":"test/vxc/lexer.test.js","label":"lexer.test.js","group":"test","lines":112,"bytes":4157,"extDeps":["@vx3/solc-compiler"],"exports":[],"inDegree":0,"outDegree":0},{"id":"test/vxc/resolver.test.js","label":"resolver.test.js","group":"test","lines":85,"bytes":3208,"extDeps":["@vx3/solc-compiler","fs","os","path"],"exports":[],"inDegree":0,"outDegree":0}],"edges":[{"source":"packages/react-template/src/components/Payment.tsx","target":"packages/react-template/src/components/amount.ts","kind":"import"},{"source":"packages/react-template/src/components/WalletConnect.tsx","target":"packages/react-template/src/components/hooks/index.ts","kind":"import"},{"source":"packages/react-template/src/components/hooks/index.ts","target":"packages/react-template/src/components/hooks/use-payment.ts","kind":"reexport"},{"source":"packages/react-template/src/components/hooks/index.ts","target":"packages/react-template/src/components/hooks/use-payment-status.ts","kind":"reexport"},{"source":"packages/react-template/src/components/hooks/index.ts","target":"packages/react-template/src/components/hooks/use-payment-dialog.ts","kind":"reexport"},{"source":"packages/react-template/src/components/hooks/index.ts","target":"packages/react-template/src/components/hooks/use-wallet.ts","kind":"reexport"},{"source":"packages/react-template/src/components/hooks/use-payment.ts","target":"packages/react-template/src/components/amount.ts","kind":"import"},{"source":"packages/react-template/src/components/hooks/use-wallet.ts","target":"packages/react-template/src/components/hooks/wallet-types.ts","kind":"type"},{"source":"packages/react-template/src/main.tsx","target":"packages/react-template/src/App.tsx","kind":"import"},{"source":"packages/vue-template/src/App.vue","target":"packages/vue-template/src/components/PaymentWidget.vue","kind":"import"},{"source":"packages/vue-template/src/components/PaymentWidget.vue","target":"packages/vue-template/src/components/amount.ts","kind":"import"},{"source":"packages/vue-template/src/main.ts","target":"packages/vue-template/src/App.vue","kind":"import"},{"source":"src/cli.ts","target":"src/command/cmd.ts","kind":"import"},{"source":"src/command/cmd.ts","target":"src/config.ts","kind":"import"},{"source":"src/command/cmd.ts","target":"src/command/input.ts","kind":"import"},{"source":"src/command/cmd.ts","target":"src/server/dev.ts","kind":"import"},{"source":"src/command/cmd.ts","target":"src/core/rpc/command.ts","kind":"import"},{"source":"src/command/cmd.ts","target":"src/command/gas.ts","kind":"import"},{"source":"src/command/cmd.ts","target":"src/command/pjmake.ts","kind":"import"},{"source":"src/command/cmd.ts","target":"src/command/setup.ts","kind":"import"},{"source":"src/command/cmd.ts","target":"src/command/pay.ts","kind":"import"},{"source":"src/command/cmd.ts","target":"src/command/ipfs.ts","kind":"import"},{"source":"src/command/cmd.ts","target":"src/command/generate.ts","kind":"import"},{"source":"src/command/cmd.ts","target":"src/command/compile.ts","kind":"import"},{"source":"src/command/cmd.ts","target":"src/command/dash.ts","kind":"import"},{"source":"src/command/cmd.ts","target":"src/command/nft.ts","kind":"import"},{"source":"src/command/compile.ts","target":"src/core/config.ts","kind":"import"},{"source":"src/command/dash.ts","target":"src/server/dashboard.ts","kind":"import"},{"source":"src/command/gas.ts","target":"src/core/data/index.ts","kind":"import"},{"source":"src/command/gas.ts","target":"src/core/config.ts","kind":"import"},{"source":"src/command/generate.ts","target":"src/config.ts","kind":"import"},{"source":"src/command/input.ts","target":"src/command/pjmake.ts","kind":"import"},{"source":"src/command/ipfs.ts","target":"src/core/ipfs.ts","kind":"import"},{"source":"src/command/nft.ts","target":"src/core/contract.ts","kind":"import"},{"source":"src/command/nft.ts","target":"src/nft/index.ts","kind":"import"},{"source":"src/command/pay.ts","target":"src/core/contract.ts","kind":"import"},{"source":"src/command/pay.ts","target":"src/payment/index.ts","kind":"import"},{"source":"src/command/pjmake.ts","target":"src/libs/builder.ts","kind":"import"},{"source":"src/command/rpc.ts","target":"src/core/rpc/manager.ts","kind":"import"},{"source":"src/command/setup.ts","target":"src/config.ts","kind":"import"},{"source":"src/core/contract.ts","target":"src/core/config.ts","kind":"import"},{"source":"src/core/data/index.ts","target":"src/core/rpc/client.ts","kind":"import"},{"source":"src/core/ipfs.ts","target":"src/core/config.ts","kind":"import"},{"source":"src/core/rpc/command.ts","target":"src/core/rpc/config.ts","kind":"import"},{"source":"src/core/rpc/command.ts","target":"src/core/rpc/connect.ts","kind":"import"},{"source":"src/core/rpc/config.ts","target":"src/core/config.ts","kind":"import"},{"source":"src/core/rpc/connect.ts","target":"src/core/config.ts","kind":"import"},{"source":"src/core/rpc/manager.ts","target":"src/core/config.ts","kind":"import"},{"source":"src/core/sdk.ts","target":"src/core/data/index.ts","kind":"import"},{"source":"src/examples/rpc-examples.ts","target":"src/core/rpc/manager.ts","kind":"import"},{"source":"src/front_api/components/ConnectWallet.ts","target":"src/front_api/hooks/use-wallet.ts","kind":"import"},{"source":"src/front_api/components/ConnectWallet.ts","target":"src/types/front_components.ts","kind":"type"},{"source":"src/front_api/components/GasTracker.ts","target":"src/front_api/hooks/use-gas-tracker.ts","kind":"import"},{"source":"src/front_api/components/GasTracker.ts","target":"src/types/front_components.ts","kind":"type"},{"source":"src/front_api/components/NFTMinter.ts","target":"src/front_api/hooks/use-wallet.ts","kind":"import"},{"source":"src/front_api/components/NFTMinter.ts","target":"src/front_api/hooks/use-nft-minter.ts","kind":"import"},{"source":"src/front_api/components/NFTMinter.ts","target":"src/types/front_components.ts","kind":"type"},{"source":"src/front_api/components/SendPayment.ts","target":"src/front_api/payment.ts","kind":"import"},{"source":"src/front_api/gas.ts","target":"src/types/front_components.ts","kind":"type"},{"source":"src/front_api/gas.ts","target":"src/types/wallet.ts","kind":"type"},{"source":"src/front_api/hooks/index.ts","target":"src/front_api/hooks/use-payment.ts","kind":"reexport"},{"source":"src/front_api/hooks/index.ts","target":"src/front_api/hooks/use-payment-status.ts","kind":"reexport"},{"source":"src/front_api/hooks/index.ts","target":"src/front_api/hooks/use-payment-dialog.ts","kind":"reexport"},{"source":"src/front_api/hooks/index.ts","target":"src/front_api/hooks/use-wallet.ts","kind":"reexport"},{"source":"src/front_api/hooks/index.ts","target":"src/front_api/hooks/use-gas-tracker.ts","kind":"reexport"},{"source":"src/front_api/hooks/index.ts","target":"src/front_api/hooks/use-nft-minter.ts","kind":"reexport"},{"source":"src/front_api/hooks/use-gas-tracker.ts","target":"src/types/front_components.ts","kind":"type"},{"source":"src/front_api/hooks/use-gas-tracker.ts","target":"src/front_api/gas.ts","kind":"import"},{"source":"src/front_api/hooks/use-nft-minter.ts","target":"src/front_api/hooks/use-wallet.ts","kind":"import"},{"source":"src/front_api/hooks/use-nft-minter.ts","target":"src/front_api/amount.ts","kind":"import"},{"source":"src/front_api/hooks/use-nft-minter.ts","target":"src/core/rpc/client.ts","kind":"import"},{"source":"src/front_api/hooks/use-nft-minter.ts","target":"src/front_api/gas.ts","kind":"import"},{"source":"src/front_api/hooks/use-nft-minter.ts","target":"src/types/front_components.ts","kind":"type"},{"source":"src/front_api/hooks/use-nft-minter.ts","target":"src/types/wallet.ts","kind":"type"},{"source":"src/front_api/hooks/use-payment-dialog.ts","target":"src/types/payment.ts","kind":"type"},{"source":"src/front_api/hooks/use-payment-status.ts","target":"src/types/payment.ts","kind":"type"},{"source":"src/front_api/hooks/use-payment.ts","target":"src/types/payment.ts","kind":"type"},{"source":"src/front_api/hooks/use-payment.ts","target":"src/front_api/rpc-payment.ts","kind":"import"},{"source":"src/front_api/hooks/use-wallet.ts","target":"src/types/front_components.ts","kind":"type"},{"source":"src/front_api/hooks/use-wallet.ts","target":"src/types/wallet.ts","kind":"type"},{"source":"src/front_api/payment.ts","target":"src/types/payment.ts","kind":"type"},{"source":"src/front_api/payment.ts","target":"src/front_api/gas.ts","kind":"import"},{"source":"src/front_api/payment.ts","target":"src/front_api/rpc-payment.ts","kind":"import"},{"source":"src/front_api/react.ts","target":"src/front_api/payment.ts","kind":"reexport"},{"source":"src/front_api/react.ts","target":"src/front_api/components/SendPayment.ts","kind":"reexport"},{"source":"src/front_api/react.ts","target":"src/front_api/components/ConnectWallet.ts","kind":"reexport"},{"source":"src/front_api/react.ts","target":"src/front_api/components/GasTracker.ts","kind":"reexport"},{"source":"src/front_api/react.ts","target":"src/front_api/components/NFTMinter.ts","kind":"reexport"},{"source":"src/front_api/react.ts","target":"src/front_api/hooks/use-payment.ts","kind":"reexport"},{"source":"src/front_api/react.ts","target":"src/front_api/hooks/use-payment-status.ts","kind":"reexport"},{"source":"src/front_api/react.ts","target":"src/front_api/hooks/use-payment-dialog.ts","kind":"reexport"},{"source":"src/front_api/react.ts","target":"src/front_api/hooks/use-wallet.ts","kind":"reexport"},{"source":"src/front_api/react.ts","target":"src/front_api/hooks/use-gas-tracker.ts","kind":"reexport"},{"source":"src/front_api/react.ts","target":"src/front_api/hooks/use-nft-minter.ts","kind":"reexport"},{"source":"src/front_api/react.ts","target":"src/types/payment.ts","kind":"reexport"},{"source":"src/front_api/react.ts","target":"src/types/front_components.ts","kind":"reexport"},{"source":"src/front_api/rpc-payment.ts","target":"src/core/rpc/client.ts","kind":"import"},{"source":"src/front_api/rpc-payment.ts","target":"src/front_api/amount.ts","kind":"import"},{"source":"src/front_api/rpc-payment.ts","target":"src/front_api/gas.ts","kind":"import"},{"source":"src/front_api/rpc-payment.ts","target":"src/types/payment.ts","kind":"type"},{"source":"src/front_api/vue.ts","target":"src/front_api/vue/components/ConnectWallet.ts","kind":"reexport"},{"source":"src/front_api/vue.ts","target":"src/front_api/vue/components/GasTracker.ts","kind":"reexport"},{"source":"src/front_api/vue.ts","target":"src/front_api/vue/components/NFTMinter.ts","kind":"reexport"},{"source":"src/front_api/vue.ts","target":"src/front_api/vue/components/SendPayment.ts","kind":"reexport"},{"source":"src/front_api/vue.ts","target":"src/front_api/vue/composables/use-wallet.ts","kind":"reexport"},{"source":"src/front_api/vue.ts","target":"src/front_api/vue/composables/use-gas-tracker.ts","kind":"reexport"},{"source":"src/front_api/vue.ts","target":"src/types/payment.ts","kind":"reexport"},{"source":"src/front_api/vue.ts","target":"src/types/front_components.ts","kind":"reexport"},{"source":"src/front_api/vue/components/ConnectWallet.ts","target":"src/front_api/vue/composables/use-wallet.ts","kind":"import"},{"source":"src/front_api/vue/components/GasTracker.ts","target":"src/front_api/vue/composables/use-gas-tracker.ts","kind":"import"},{"source":"src/front_api/vue/components/NFTMinter.ts","target":"src/front_api/vue/composables/use-wallet.ts","kind":"import"},{"source":"src/front_api/vue/components/NFTMinter.ts","target":"src/front_api/amount.ts","kind":"import"},{"source":"src/front_api/vue/components/NFTMinter.ts","target":"src/types/wallet.ts","kind":"type"},{"source":"src/front_api/vue/components/SendPayment.ts","target":"src/front_api/amount.ts","kind":"import"},{"source":"src/front_api/vue/components/SendPayment.ts","target":"src/front_api/gas.ts","kind":"import"},{"source":"src/front_api/vue/components/SendPayment.ts","target":"src/front_api/rpc-payment.ts","kind":"import"},{"source":"src/front_api/vue/components/SendPayment.ts","target":"src/types/payment.ts","kind":"type"},{"source":"src/front_api/vue/components/SendPayment.ts","target":"src/types/wallet.ts","kind":"type"},{"source":"src/front_api/vue/composables/use-gas-tracker.ts","target":"src/types/front_components.ts","kind":"type"},{"source":"src/front_api/vue/composables/use-gas-tracker.ts","target":"src/front_api/gas.ts","kind":"import"},{"source":"src/front_api/vue/composables/use-wallet.ts","target":"src/types/wallet.ts","kind":"type"},{"source":"src/index.browser.ts","target":"src/core/data/index.ts","kind":"import"},{"source":"src/index.browser.ts","target":"src/payment/index.ts","kind":"import"},{"source":"src/index.browser.ts","target":"src/nft/index.ts","kind":"import"},{"source":"src/index.browser.ts","target":"src/front_api/react.ts","kind":"reexport"},{"source":"src/index.browser.ts","target":"src/types/nft.ts","kind":"reexport"},{"source":"src/index.browser.ts","target":"src/types/wallet.ts","kind":"reexport"},{"source":"src/index.browser.ts","target":"src/types/payment.ts","kind":"reexport"},{"source":"src/index.browser.ts","target":"src/types/front_components.ts","kind":"reexport"},{"source":"src/index.ts","target":"src/core/contract.ts","kind":"import"},{"source":"src/index.ts","target":"src/core/data/index.ts","kind":"import"},{"source":"src/index.ts","target":"src/payment/index.ts","kind":"import"},{"source":"src/index.ts","target":"src/nft/index.ts","kind":"import"},{"source":"src/index.ts","target":"src/types/nft.ts","kind":"reexport"},{"source":"src/index.ts","target":"src/types/wallet.ts","kind":"reexport"},{"source":"src/index.ts","target":"src/types/payment.ts","kind":"reexport"},{"source":"src/index.ts","target":"src/types/front_components.ts","kind":"reexport"},{"source":"src/index.ts","target":"src/front_api/react.ts","kind":"import"},{"source":"src/libs/builder.ts","target":"src/config.ts","kind":"import"},{"source":"src/nft/index.ts","target":"src/types/nft.ts","kind":"type"},{"source":"src/server/dashboard.ts","target":"src/core/data/index.ts","kind":"import"},{"source":"src/server/dashboard.ts","target":"src/core/contract.ts","kind":"import"},{"source":"src/server/dashboard.ts","target":"src/core/config.ts","kind":"import"},{"source":"src/server/dashboard.ts","target":"src/server/sse.ts","kind":"import"},{"source":"src/server/dashboard.ts","target":"src/server/dashview.ts","kind":"import"},{"source":"src/server/dashview.ts","target":"src/config.ts","kind":"import"},{"source":"src/server/dashview.ts","target":"src/libs/html.ts","kind":"import"},{"source":"src/server/dev.ts","target":"src/core/data/index.ts","kind":"import"},{"source":"src/server/dev.ts","target":"src/core/contract.ts","kind":"import"},{"source":"src/server/dev.ts","target":"src/core/config.ts","kind":"import"},{"source":"src/server/dev.ts","target":"src/payment/index.ts","kind":"import"},{"source":"src/server/dev.ts","target":"src/server/sse.ts","kind":"import"},{"source":"src/server/dev.ts","target":"src/server/webview.ts","kind":"import"},{"source":"src/server/sse.ts","target":"src/core/data/index.ts","kind":"import"},{"source":"src/server/webview.ts","target":"src/core/contract.ts","kind":"import"},{"source":"src/server/webview.ts","target":"src/libs/html.ts","kind":"import"},{"source":"test/cli/generate.test.js","target":"src/config.ts","kind":"test-target"},{"source":"test/core/config.test.js","target":"src/core/config.ts","kind":"test-target"},{"source":"test/core/data.test.js","target":"src/core/data/index.ts","kind":"test-target"},{"source":"test/core/ipfs.test.js","target":"src/core/ipfs.ts","kind":"test-target"},{"source":"test/core/rpc.test.js","target":"src/core/rpc/manager.ts","kind":"test-target"},{"source":"test/exports.test.js","target":"src/index.ts","kind":"test-target"},{"source":"test/front_api/amount.test.js","target":"src/front_api/amount.ts","kind":"test-target"},{"source":"test/front_api/components.test.js","target":"src/front_api/react.ts","kind":"test-target"},{"source":"test/front_api/components.test.js","target":"src/front_api/vue.ts","kind":"test-target"},{"source":"test/front_api/components.test.js","target":"src/index.ts","kind":"test-target"},{"source":"test/front_api/gas.test.js","target":"src/front_api/gas.ts","kind":"test-target"},{"source":"test/front_api/nft-minter.test.js","target":"src/front_api/hooks/use-nft-minter.ts","kind":"test-target"},{"source":"test/front_api/nft-minter.test.js","target":"src/front_api/components/NFTMinter.ts","kind":"test-target"},{"source":"test/front_api/rpc-payment.test.js","target":"src/front_api/rpc-payment.ts","kind":"test-target"},{"source":"test/front_api/rpc-payment.test.js","target":"src/front_api/payment.ts","kind":"test-target"},{"source":"test/libs/builder.test.js","target":"src/libs/builder.ts","kind":"test-target"},{"source":"test/libs/builder.test.js","target":"src/config.ts","kind":"test-target"},{"source":"test/nft.test.js","target":"src/nft/index.ts","kind":"test-target"},{"source":"test/payment.test.js","target":"src/payment/index.ts","kind":"test-target"},{"source":"test/server/api-pay.test.js","target":"src/payment/index.ts","kind":"test-target"},{"source":"test/server/api-pay.test.js","target":"src/server/dev.ts","kind":"test-target"},{"source":"test/server/sse.test.js","target":"src/server/sse.ts","kind":"test-target"}]};
+
+const GROUP_COLORS = {
+  'entry': '#22d3ee',
+  'command': '#38bdf8',
+  'core': '#10b981',
+  'nft': '#ec4899',
+  'payment': '#f59e0b',
+  'front_api/react': '#6366f1',
+  'front_api/vue': '#34d399',
+  'server': '#fb7185',
+  'libs': '#eab308',
+  'types': '#94a3b8',
+  'scripts': '#f97316',
+  'test': '#64748b',
+  'packages': '#14b8a6',
+  'other': '#cbd5e1',
+};
+
+const TIER_DEFS = [
+  { key: 0, label: '0. Entrypoints & Tests' },
+  { key: 1, label: '1. CLI, Server & UI' },
+  { key: 2, label: '2. Domain APIs' },
+  { key: 3, label: '3. Core & Libs' },
+  { key: 4, label: '4. Types & Templates' },
+];
+
+const LAYER_ORDER = {
+  'entry': 0,
+  'scripts': 0,
+  'test': 0,
+  'command': 1,
+  'server': 1,
+  'front_api/react': 1,
+  'front_api/vue': 1,
+  'nft': 2,
+  'payment': 2,
+  'core': 3,
+  'libs': 3,
+  'types': 4,
+  'packages': 4,
+  'other': 4,
+};
+
+const PRESETS = {
+  src: new Set(['entry','command','core','nft','payment','front_api/react','front_api/vue','server','libs','types']),
+  cli: new Set(['entry','command','core','nft','payment','server','libs','types']),
+  frontend: new Set(['entry','front_api/react','front_api/vue','payment','nft','core','types']),
+  tests: new Set(['entry','command','core','nft','payment','front_api/react','front_api/vue','server','libs','types','test']),
+  all: new Set(Object.keys(GROUP_COLORS)),
+};
+
+const state = {
+  viewMode: 'graph', // 'graph' | 'modules' | 'matrix'
+  activeGroups: new Set(PRESETS.src),
+  search: '',
+  layout: 'layered',
+  hopDepth: 'all', // 'all' | '1' | '2'
+  edgeMode: 'all', // 'all' | 'focus' | 'runtime'
+  selectedId: null,
+  selectedModule: null,
+  transform: { x: 0, y: 0, k: 1 },
+  positions: new Map(),
+};
+
+const svg = document.getElementById('graph');
+const viewport = document.getElementById('viewport');
+const tiersLayer = document.getElementById('tiers-layer');
+const edgesLayer = document.getElementById('edges-layer');
+const nodesLayer = document.getElementById('nodes-layer');
+const matrixWrap = document.getElementById('matrix-wrap');
+const matrixTooltip = document.getElementById('matrix-tooltip');
+const inspector = document.getElementById('inspector');
+const groupList = document.getElementById('group-list');
+
+document.getElementById('pkg-version').textContent = GRAPH_DATA.packageName + '@' + GRAPH_DATA.version;
+const cycleBadge = document.getElementById('cycle-badge');
+if (GRAPH_DATA.cycles.length === 0) {
+  cycleBadge.textContent = '0 Circular Deps (src/)';
+  cycleBadge.classList.add('ok');
+} else {
+  cycleBadge.textContent = GRAPH_DATA.cycles.length + ' Cycle(s) in src/';
+  cycleBadge.classList.add('warn');
+}
+
+function getFilteredBaseGraph() {
+  const q = state.search.trim().toLowerCase();
+  const baseNodes = GRAPH_DATA.nodes.filter((n) => {
+    if (!state.activeGroups.has(n.group)) return false;
+    if (!q) return true;
+    return (
+      n.id.toLowerCase().includes(q) ||
+      n.exports.some((ex) => ex.toLowerCase().includes(q)) ||
+      n.extDeps.some((d) => d.toLowerCase().includes(q))
+    );
+  });
+  const baseSet = new Set(baseNodes.map((n) => n.id));
+  const baseEdges = GRAPH_DATA.edges.filter((e) => {
+    if (!baseSet.has(e.source) || !baseSet.has(e.target)) return false;
+    if (state.edgeMode === 'runtime' && e.kind === 'type') return false;
+    return true;
+  });
+  return { nodes: baseNodes, edges: baseEdges };
+}
+
+function getVisibleGraph() {
+  const { nodes: baseNodes, edges: baseEdges } = getFilteredBaseGraph();
+  if (state.hopDepth !== 'all' && state.selectedId) {
+    const maxHop = Number(state.hopDepth);
+    const keep = new Set([state.selectedId]);
+    let frontier = [state.selectedId];
+    for (let h = 0; h < maxHop; h++) {
+      const next = [];
+      for (const cur of frontier) {
+        for (const e of baseEdges) {
+          if (e.source === cur && !keep.has(e.target)) {
+            keep.add(e.target);
+            next.push(e.target);
+          }
+          if (e.target === cur && !keep.has(e.source)) {
+            keep.add(e.source);
+            next.push(e.source);
+          }
+        }
+      }
+      frontier = next;
+    }
+    const nodes = baseNodes.filter((n) => keep.has(n.id));
+    const edges = baseEdges.filter((e) => keep.has(e.source) && keep.has(e.target));
+    return { nodes, edges };
+  }
+  return { nodes: baseNodes, edges: baseEdges };
+}
+
+function computeFileLayout(nodes, edges) {
+  tiersLayer.innerHTML = '';
+  const rect = svg.getBoundingClientRect();
+  const w = Math.max(rect.width || 960, 600);
+  const h = Math.max(rect.height || 660, 500);
+  const cx = w / 2;
+  const cy = h / 2;
+
+  if (state.layout === 'layered') {
+    const byLayer = new Map();
+    for (const n of nodes) {
+      const layer = LAYER_ORDER[n.group] ?? 2;
+      if (!byLayer.has(layer)) byLayer.set(layer, []);
+      byLayer.get(layer).push(n);
+    }
+    const activeLayers = [...byLayer.keys()].sort((a, b) => a - b);
+    const colW = Math.max(230, (w - 80) / Math.max(activeLayers.length, 1));
+    const maxRows = Math.max(1, ...activeLayers.map((l) => byLayer.get(l).length));
+    const totalH = Math.max(h - 60, maxRows * 34 + 60);
+
+    activeLayers.forEach((layer, li) => {
+      const colX = 80 + li * colW + colW * 0.42;
+      const boxX = 80 + li * colW;
+      const boxW = colW - 22;
+
+      const tierBox = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      tierBox.setAttribute('class', 'tier-col');
+      tierBox.setAttribute('x', String(boxX));
+      tierBox.setAttribute('y', '24');
+      tierBox.setAttribute('width', String(boxW));
+      tierBox.setAttribute('height', String(totalH));
+      tiersLayer.appendChild(tierBox);
+
+      const tierLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      tierLabel.setAttribute('class', 'tier-header');
+      tierLabel.setAttribute('x', String(boxX + 10));
+      tierLabel.setAttribute('y', '42');
+      tierLabel.textContent = (TIER_DEFS.find((t) => t.key === layer) || { label: 'Tier ' + layer }).label;
+      tiersLayer.appendChild(tierLabel);
+
+      const list = byLayer.get(layer).sort((a, b) => a.group.localeCompare(b.group) || a.id.localeCompare(b.id));
+      const rowStep = (totalH - 50) / Math.max(list.length + 1, 2);
+      list.forEach((n, ni) => {
+        state.positions.set(n.id, { x: colX, y: 60 + rowStep * (ni + 1) });
+      });
+    });
+    return;
+  }
+
+  if (state.layout === 'circular') {
+    const sorted = [...nodes].sort((a, b) => a.group.localeCompare(b.group) || a.id.localeCompare(b.id));
+    const r = Math.max(220, Math.min(w, h) * 0.44, sorted.length * 4.5);
+    sorted.forEach((n, idx) => {
+      const angle = (2 * Math.PI * idx) / Math.max(sorted.length, 1);
+      state.positions.set(n.id, {
+        x: cx + r * Math.cos(angle),
+        y: cy + r * Math.sin(angle),
+      });
+    });
+    return;
+  }
+
+  // Force-directed
+  const sim = new Map();
+  const sorted = [...nodes].sort((a, b) => a.id.localeCompare(b.id));
+  sorted.forEach((n, idx) => {
+    const angle = (2 * Math.PI * idx) / Math.max(sorted.length, 1);
+    const radius = 150 + (LAYER_ORDER[n.group] ?? 2) * 60;
+    sim.set(n.id, { x: cx + radius * Math.cos(angle), y: cy + radius * Math.sin(angle), vx: 0, vy: 0 });
+  });
+
+  const iterations = Math.min(180, Math.max(85, Math.floor(4200 / Math.max(nodes.length, 1))));
+  const kRepel = 4400;
+  const kAttract = 0.045;
+  const idealLen = 125;
+
+  for (let iter = 0; iter < iterations; iter++) {
+    for (let i = 0; i < sorted.length; i++) {
+      const a = sim.get(sorted[i].id);
+      for (let j = i + 1; j < sorted.length; j++) {
+        const b = sim.get(sorted[j].id);
+        let dx = a.x - b.x;
+        let dy = a.y - b.y;
+        let d2 = dx * dx + dy * dy;
+        if (d2 < 1) { dx = 1; dy = 1; d2 = 2; }
+        const f = kRepel / d2;
+        const dist = Math.sqrt(d2);
+        a.vx += (dx / dist) * f; a.vy += (dy / dist) * f;
+        b.vx -= (dx / dist) * f; b.vy -= (dy / dist) * f;
+      }
+    }
+    for (const e of edges) {
+      const a = sim.get(e.source);
+      const b = sim.get(e.target);
+      if (!a || !b) continue;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const dist = Math.max(Math.sqrt(dx * dx + dy * dy), 1);
+      const f = (dist - idealLen) * kAttract;
+      a.vx += (dx / dist) * f; a.vy += (dy / dist) * f;
+      b.vx -= (dx / dist) * f; b.vy -= (dy / dist) * f;
+    }
+    for (const n of sorted) {
+      const p = sim.get(n.id);
+      p.vx += (cx - p.x) * 0.008;
+      p.vy += (cy - p.y) * 0.008;
+      p.vx *= 0.82; p.vy *= 0.82;
+      p.x += p.vx; p.y += p.vy;
+    }
+  }
+  for (const [id, p] of sim.entries()) {
+    state.positions.set(id, { x: p.x, y: p.y });
+  }
+}
+
+function nodeRadius(n) {
+  return Math.min(18, Math.max(6, 6 + Math.sqrt(n.inDegree + n.outDegree) * 1.8));
+}
+
+function applyTransform() {
+  viewport.setAttribute(
+    'transform',
+    'translate(' + state.transform.x + ',' + state.transform.y + ') scale(' + state.transform.k + ')'
+  );
+}
+
+function fitToView(nodeIds) {
+  if (nodeIds.length === 0) return;
+  const rect = svg.getBoundingClientRect();
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const id of nodeIds) {
+    const p = state.positions.get(id);
+    if (!p) continue;
+    minX = Math.min(minX, p.x);
+    minY = Math.min(minY, p.y);
+    maxX = Math.max(maxX, p.x);
+    maxY = Math.max(maxY, p.y);
+  }
+  if (!Number.isFinite(minX)) return;
+  const pad = 90;
+  const bw = Math.max(maxX - minX + pad * 2, 120);
+  const bh = Math.max(maxY - minY + pad * 2, 120);
+  const k = Math.min(1.4, Math.min(rect.width / bw, rect.height / bh));
+  const x = rect.width / 2 - ((minX + maxX) / 2) * k;
+  const y = rect.height / 2 - ((minY + maxY) / 2) * k;
+  state.transform = { x, y, k };
+  applyTransform();
+}
+
+function computeEdgePath(pa, pb) {
+  if (state.layout === 'layered' && state.viewMode === 'graph') {
+    const dx = Math.abs(pb.x - pa.x) * 0.45 + 30;
+    return 'M ' + pa.x + ' ' + pa.y + ' C ' + (pa.x + dx) + ' ' + pa.y + ', ' + (pb.x - dx) + ' ' + pb.y + ', ' + pb.x + ' ' + pb.y;
+  }
+  const mx = (pa.x + pb.x) / 2;
+  const my = (pa.y + pb.y) / 2;
+  const dx = pb.x - pa.x;
+  const dy = pb.y - pa.y;
+  const len = Math.max(Math.sqrt(dx * dx + dy * dy), 1);
+  const off = Math.min(26, len * 0.14);
+  return 'M ' + pa.x + ' ' + pa.y + ' Q ' + (mx - (dy / len) * off) + ' ' + (my + (dx / len) * off) + ' ' + pb.x + ' ' + pb.y;
+}
+
+function renderFileGraph(relayout = true) {
+  const { nodes, edges } = getVisibleGraph();
+  updateStats(nodes, edges);
+  if (relayout) computeFileLayout(nodes, edges);
+
+  edgesLayer.innerHTML = '';
+  nodesLayer.innerHTML = '';
+
+  const focusId = state.selectedId;
+  const outTargets = new Set();
+  const inSources = new Set();
+  if (focusId) {
+    for (const e of edges) {
+      if (e.source === focusId) outTargets.add(e.target);
+      if (e.target === focusId) inSources.add(e.source);
+    }
+  }
+
+  const edgeEls = [];
+  for (const e of edges) {
+    const a = state.positions.get(e.source);
+    const b = state.positions.get(e.target);
+    if (!a || !b) continue;
+
+    const pathEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    pathEl.setAttribute('d', computeEdgePath(a, b));
+    let cls = 'edge';
+    let marker = 'url(#arrow-default)';
+    if (focusId) {
+      if (e.source === focusId) {
+        cls += ' out';
+        marker = 'url(#arrow-out)';
+      } else if (e.target === focusId) {
+        cls += ' in';
+        marker = 'url(#arrow-in)';
+      } else {
+        cls += state.edgeMode === 'focus' ? ' hidden-bg' : ' dim';
+      }
+    } else if (state.edgeMode === 'focus') {
+      cls += ' hidden-bg';
+    }
+    pathEl.setAttribute('class', cls);
+    pathEl.setAttribute('marker-end', marker);
+    edgesLayer.appendChild(pathEl);
+    edgeEls.push({ edge: e, el: pathEl });
+  }
+
+  for (const n of nodes) {
+    const p = state.positions.get(n.id);
+    if (!p) continue;
+    const r = nodeRadius(n);
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    let cls = 'node-g';
+    if (n.id === state.selectedId) cls += ' selected';
+    if (focusId && n.id !== focusId && !outTargets.has(n.id) && !inSources.has(n.id)) {
+      cls += ' dim';
+    }
+    g.setAttribute('class', cls);
+    g.setAttribute('transform', 'translate(' + p.x + ',' + p.y + ')');
+
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('class', 'node-circle');
+    c.setAttribute('r', String(r));
+    c.setAttribute('fill', GROUP_COLORS[n.group] || '#cbd5e1');
+
+    const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    t.setAttribute('class', 'node-label');
+    t.setAttribute('x', String(r + 5));
+    t.setAttribute('y', '3.5');
+    t.textContent = n.label;
+
+    g.appendChild(c);
+    g.appendChild(t);
+
+    g.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      state.selectedId = n.id;
+      updateHopButtons();
+      renderActiveView(state.hopDepth !== 'all');
+      renderInspector();
+    });
+
+    g.addEventListener('mousedown', (ev) => {
+      if (ev.button !== 0) return;
+      ev.stopPropagation();
+      const startX = ev.clientX;
+      const startY = ev.clientY;
+      const orig = { ...state.positions.get(n.id) };
+      const onMove = (mev) => {
+        const dx = (mev.clientX - startX) / state.transform.k;
+        const dy = (mev.clientY - startY) / state.transform.k;
+        state.positions.set(n.id, { x: orig.x + dx, y: orig.y + dy });
+        g.setAttribute('transform', 'translate(' + (orig.x + dx) + ',' + (orig.y + dy) + ')');
+        for (const item of edgeEls) {
+          if (item.edge.source === n.id || item.edge.target === n.id) {
+            const pa = state.positions.get(item.edge.source);
+            const pb = state.positions.get(item.edge.target);
+            if (pa && pb) item.el.setAttribute('d', computeEdgePath(pa, pb));
+          }
+        }
+      };
+      const onUp = () => {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+      };
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+    });
+
+    nodesLayer.appendChild(g);
+  }
+}
+
+function renderModuleMap(relayout = true) {
+  const { nodes, edges } = getFilteredBaseGraph();
+  updateStats(nodes, edges);
+  tiersLayer.innerHTML = '';
+  edgesLayer.innerHTML = '';
+  nodesLayer.innerHTML = '';
+
+  const modMap = new Map();
+  for (const n of nodes) {
+    if (!modMap.has(n.group)) {
+      modMap.set(n.group, { id: n.group, files: [], lines: 0 });
+    }
+    const m = modMap.get(n.group);
+    m.files.push(n);
+    m.lines += n.lines;
+  }
+  const mods = [...modMap.values()];
+
+  const modEdgeMap = new Map();
+  const nodeGroup = new Map(nodes.map((n) => [n.id, n.group]));
+  for (const e of edges) {
+    const sg = nodeGroup.get(e.source);
+    const tg = nodeGroup.get(e.target);
+    if (!sg || !tg || sg === tg) continue;
+    const key = sg + '->' + tg;
+    if (!modEdgeMap.has(key)) modEdgeMap.set(key, { source: sg, target: tg, count: 0 });
+    modEdgeMap.get(key).count++;
+  }
+  const modEdges = [...modEdgeMap.values()];
+
+  if (relayout) {
+    const rect = svg.getBoundingClientRect();
+    const w = Math.max(rect.width || 900, 500);
+    const h = Math.max(rect.height || 650, 500);
+    const cx = w / 2;
+    const cy = h / 2;
+    const r = Math.min(w, h) * 0.36;
+    const sorted = [...mods].sort((a, b) => (LAYER_ORDER[a.id] ?? 2) - (LAYER_ORDER[b.id] ?? 2));
+    sorted.forEach((m, i) => {
+      const ang = (2 * Math.PI * i) / Math.max(sorted.length, 1) - Math.PI / 2;
+      state.positions.set('mod:' + m.id, { x: cx + r * Math.cos(ang), y: cy + r * Math.sin(ang) });
+    });
+  }
+
+  const focusMod = state.selectedModule;
+  for (const e of modEdges) {
+    const a = state.positions.get('mod:' + e.source);
+    const b = state.positions.get('mod:' + e.target);
+    if (!a || !b) continue;
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.max(Math.sqrt(dx * dx + dy * dy), 1);
+    const off = Math.min(34, len * 0.16);
+    const cx = mx - (dy / len) * off;
+    const cy = my + (dx / len) * off;
+
+    const pathEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    pathEl.setAttribute('d', 'M ' + a.x + ' ' + a.y + ' Q ' + cx + ' ' + cy + ' ' + b.x + ' ' + b.y);
+    let cls = 'edge';
+    let marker = 'url(#arrow-default)';
+    if (focusMod) {
+      if (e.source === focusMod) { cls += ' out'; marker = 'url(#arrow-out)'; }
+      else if (e.target === focusMod) { cls += ' in'; marker = 'url(#arrow-in)'; }
+      else cls += ' dim';
+    }
+    pathEl.setAttribute('class', cls);
+    pathEl.setAttribute('stroke-width', String(Math.min(5, 1.2 + Math.log2(e.count + 1))));
+    pathEl.setAttribute('marker-end', marker);
+    edgesLayer.appendChild(pathEl);
+
+    const lbl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    lbl.setAttribute('class', 'edge-weight');
+    lbl.setAttribute('x', String(cx));
+    lbl.setAttribute('y', String(cy));
+    lbl.textContent = String(e.count);
+    edgesLayer.appendChild(lbl);
+  }
+
+  for (const m of mods) {
+    const p = state.positions.get('mod:' + m.id);
+    if (!p) continue;
+    const r = Math.min(34, Math.max(16, 14 + Math.sqrt(m.files.length) * 4.5));
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', 'node-g' + (focusMod === m.id ? ' selected' : ''));
+    g.setAttribute('transform', 'translate(' + p.x + ',' + p.y + ')');
+
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('class', 'node-circle');
+    c.setAttribute('r', String(r));
+    c.setAttribute('fill', GROUP_COLORS[m.id] || '#cbd5e1');
+
+    const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    t.setAttribute('class', 'node-label');
+    t.setAttribute('x', String(r + 7));
+    t.setAttribute('y', '0');
+    t.textContent = m.id + ' (' + m.files.length + ')';
+
+    const sub = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    sub.setAttribute('class', 'node-label');
+    sub.setAttribute('style', 'fill:#8b9bb8;font-size:9.5px;');
+    sub.setAttribute('x', String(r + 7));
+    sub.setAttribute('y', '13');
+    sub.textContent = m.lines.toLocaleString() + ' LOC';
+
+    g.appendChild(c);
+    g.appendChild(t);
+    g.appendChild(sub);
+    g.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      state.selectedModule = m.id;
+      renderModuleMap(false);
+      renderModuleInspector(m, modEdges);
+    });
+    nodesLayer.appendChild(g);
+  }
+}
+
+function renderMatrix() {
+  const { nodes, edges } = getVisibleGraph();
+  updateStats(nodes, edges);
+
+  const sorted = [...nodes].sort((a, b) => a.group.localeCompare(b.group) || a.id.localeCompare(b.id));
+  const edgeLookup = new Map();
+  for (const e of edges) {
+    edgeLookup.set(e.source + '->' + e.target, e.kind);
+  }
+
+  matrixWrap.innerHTML = '';
+  const table = document.createElement('table');
+  table.className = 'matrix-table';
+
+  const thead = document.createElement('thead');
+  const headRow = document.createElement('tr');
+  const corner = document.createElement('th');
+  corner.style.cssText = 'padding:6px 10px;color:#8b9bb8;text-align:right;position:sticky;left:0;background:#0d1428;z-index:3;';
+  corner.textContent = 'Importer ↓ / Imported →';
+  headRow.appendChild(corner);
+
+  const colHeaders = [];
+  sorted.forEach((col, ci) => {
+    const th = document.createElement('th');
+    th.className = 'matrix-col-head';
+    th.style.borderBottom = '2px solid ' + (GROUP_COLORS[col.group] || '#fff');
+    th.textContent = col.label;
+    th.title = col.id;
+    th.addEventListener('click', () => selectNode(col.id));
+    headRow.appendChild(th);
+    colHeaders[ci] = th;
+  });
+  thead.appendChild(headRow);
+  table.appendChild(thead);
+
+  const tbody = document.createElement('tbody');
+  sorted.forEach((row) => {
+    const tr = document.createElement('tr');
+    const rHead = document.createElement('th');
+    rHead.className = 'matrix-row-head';
+    rHead.style.borderRight = '2px solid ' + (GROUP_COLORS[row.group] || '#fff');
+    rHead.textContent = row.id;
+    rHead.addEventListener('click', () => selectNode(row.id));
+    tr.appendChild(rHead);
+
+    sorted.forEach((col, ci) => {
+      const td = document.createElement('td');
+      td.className = 'matrix-cell';
+      const kind = edgeLookup.get(row.id + '->' + col.id);
+      if (row.id === col.id) {
+        td.classList.add('diag');
+      } else if (kind) {
+        td.classList.add('on-' + kind);
+        td.addEventListener('mouseenter', (ev) => {
+          rHead.classList.add('hl');
+          colHeaders[ci].classList.add('hl');
+          matrixTooltip.style.display = 'block';
+          matrixTooltip.style.left = ev.clientX + 12 + 'px';
+          matrixTooltip.style.top = ev.clientY + 12 + 'px';
+          matrixTooltip.textContent = row.id + ' → ' + col.id + ' (' + kind + ')';
+        });
+        td.addEventListener('mouseleave', () => {
+          rHead.classList.remove('hl');
+          colHeaders[ci].classList.remove('hl');
+          matrixTooltip.style.display = 'none';
+        });
+        td.addEventListener('click', () => selectNode(row.id));
+      }
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+
+  table.appendChild(tbody);
+  matrixWrap.appendChild(table);
+}
+
+function updateStats(nodes, edges) {
+  document.getElementById('stat-nodes').textContent = String(nodes.length);
+  document.getElementById('stat-edges').textContent = String(edges.length);
+  document.getElementById('stat-loc').textContent = nodes.reduce((s, n) => s + n.lines, 0).toLocaleString();
+}
+
+function updateHopButtons() {
+  const hasSel = Boolean(state.selectedId);
+  document.getElementById('hop-1').disabled = !hasSel;
+  document.getElementById('hop-2').disabled = !hasSel;
+  if (!hasSel && state.hopDepth !== 'all') {
+    state.hopDepth = 'all';
+    document.querySelectorAll('[data-hop]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.hop === 'all');
+    });
+  }
+}
+
+function renderActiveView(relayout = true) {
+  const isMatrix = state.viewMode === 'matrix';
+  svg.style.display = isMatrix ? 'none' : 'block';
+  matrixWrap.classList.toggle('active', isMatrix);
+  document.getElementById('toolbar').style.display = isMatrix ? 'none' : 'flex';
+  document.getElementById('legend').style.display = isMatrix ? 'none' : 'flex';
+
+  if (state.viewMode === 'graph') {
+    renderFileGraph(relayout);
+    if (relayout) fitToView(getVisibleGraph().nodes.map((n) => n.id));
+  } else if (state.viewMode === 'modules') {
+    renderModuleMap(relayout);
+    if (relayout) {
+      const modIds = [...state.positions.keys()].filter((k) => k.startsWith('mod:'));
+      fitToView(modIds);
+    }
+  } else {
+    renderMatrix();
+  }
+}
+
+function renderGroupFilters() {
+  const counts = new Map();
+  for (const n of GRAPH_DATA.nodes) {
+    counts.set(n.group, (counts.get(n.group) || 0) + 1);
+  }
+  groupList.innerHTML = '';
+  for (const group of Object.keys(GROUP_COLORS)) {
+    const count = counts.get(group) || 0;
+    if (count === 0) continue;
+    const label = document.createElement('label');
+    label.className = 'group-item';
+
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = state.activeGroups.has(group);
+    cb.addEventListener('change', () => {
+      if (cb.checked) state.activeGroups.add(group);
+      else state.activeGroups.delete(group);
+      renderActiveView(true);
+    });
+
+    const sw = document.createElement('span');
+    sw.className = 'swatch';
+    sw.style.background = GROUP_COLORS[group];
+
+    const name = document.createElement('span');
+    name.textContent = group;
+
+    const cnt = document.createElement('span');
+    cnt.className = 'group-count';
+    cnt.textContent = String(count);
+
+    label.appendChild(cb);
+    label.appendChild(sw);
+    label.appendChild(name);
+    label.appendChild(cnt);
+    groupList.appendChild(label);
+  }
+}
+
+function renderModuleInspector(mod, modEdges) {
+  inspector.innerHTML = '';
+  const head = document.createElement('div');
+  head.innerHTML = '<div class="section-title">Selected Module</div>';
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML =
+    '<div class="mono" style="font-size:14px;font-weight:700;color:' + (GROUP_COLORS[mod.id] || '#fff') + ';">' + mod.id + '</div>' +
+    '<div class="kv-grid">' +
+      '<div class="kv"><div class="k">Files</div><div class="v">' + mod.files.length + '</div></div>' +
+      '<div class="kv"><div class="k">LOC</div><div class="v">' + mod.lines.toLocaleString() + '</div></div>' +
+    '</div>' +
+    '<button class="btn active" style="width:100%;margin-top:10px;" id="drill-module">Filter Graph to This Module</button>';
+  head.appendChild(card);
+  inspector.appendChild(head);
+
+  document.getElementById('drill-module').addEventListener('click', () => {
+    state.activeGroups = new Set([mod.id]);
+    state.viewMode = 'graph';
+    document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === 'graph'));
+    renderGroupFilters();
+    renderActiveView(true);
+  });
+
+  const outMods = modEdges.filter((e) => e.source === mod.id);
+  const outSec = document.createElement('div');
+  outSec.innerHTML = '<div class="section-title">Depends On Modules (' + outMods.length + ')</div>';
+  const outList = document.createElement('div');
+  outList.className = 'link-list';
+  for (const e of outMods) {
+    const div = document.createElement('div');
+    div.className = 'link-item';
+    div.innerHTML = '<span>' + e.target + '</span><span class="edge-kind">' + e.count + ' edges</span>';
+    outList.appendChild(div);
+  }
+  outSec.appendChild(outList);
+  inspector.appendChild(outSec);
+
+  const fSec = document.createElement('div');
+  fSec.innerHTML = '<div class="section-title">Files (' + mod.files.length + ')</div>';
+  const fList = document.createElement('div');
+  fList.className = 'link-list';
+  fList.style.maxHeight = '260px';
+  for (const f of mod.files) {
+    const btn = document.createElement('button');
+    btn.className = 'link-item';
+    btn.innerHTML = '<span>' + f.id + '</span><span class="edge-kind">' + f.lines + 'L</span>';
+    btn.addEventListener('click', () => {
+      state.viewMode = 'graph';
+      document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === 'graph'));
+      selectNode(f.id);
+    });
+    fList.appendChild(btn);
+  }
+  fSec.appendChild(fList);
+  inspector.appendChild(fSec);
+}
+
+function selectNode(id) {
+  const node = GRAPH_DATA.nodes.find((n) => n.id === id);
+  if (!node) return;
+  if (!state.activeGroups.has(node.group)) {
+    state.activeGroups.add(node.group);
+    renderGroupFilters();
+  }
+  state.selectedId = id;
+  updateHopButtons();
+  renderActiveView(true);
+  renderInspector();
+}
+
+function renderInspector() {
+  inspector.innerHTML = '';
+  const node = GRAPH_DATA.nodes.find((n) => n.id === state.selectedId);
+
+  if (!node) {
+    const overview = document.createElement('div');
+    overview.innerHTML = '<div class="section-title">Overview (' + GRAPH_DATA.version + ')</div>';
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML =
+      '<div style="font-size:13px;font-weight:600;">Clarity Modes for Complex Graphs</div>' +
+      '<div style="font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5;">・<b>Module Map</b>: モジュール単位の集約図<br>・<b>Matrix</b>: 線の重なりゼロの依存行列<br>・<b>1-Hop / 2-Hop</b>: 選択ファイルの近傍のみ抽出<br>・<b>Focus Only</b>: 選択中以外のエッジを非表示</div>';
+    overview.appendChild(card);
+    inspector.appendChild(overview);
+
+    const hubsTitle = document.createElement('div');
+    hubsTitle.innerHTML = '<div class="section-title">Top Referenced Files (Hubs)</div>';
+    const hubsList = document.createElement('div');
+    hubsList.className = 'link-list';
+    hubsList.style.maxHeight = '320px';
+    const topHubs = [...GRAPH_DATA.nodes]
+      .filter((n) => n.id.startsWith('src/'))
+      .sort((a, b) => b.inDegree - a.inDegree)
+      .slice(0, 12);
+    for (const h of topHubs) {
+      const btn = document.createElement('button');
+      btn.className = 'link-item';
+      btn.innerHTML = '<span>' + h.id + '</span><span class="edge-kind">in:' + h.inDegree + '</span>';
+      btn.addEventListener('click', () => selectNode(h.id));
+      hubsList.appendChild(btn);
+    }
+    hubsTitle.appendChild(hubsList);
+    inspector.appendChild(hubsTitle);
+    return;
+  }
+
+  const head = document.createElement('div');
+  head.innerHTML = '<div class="section-title">Selected File</div>';
+  const card = document.createElement('div');
+  card.className = 'card';
+  const kb = (node.bytes / 1024).toFixed(1) + ' KB';
+  card.innerHTML =
+    '<div class="mono" style="font-size:12.5px;font-weight:700;color:var(--cyan);">' + node.id + '</div>' +
+    '<div style="margin-top:6px;"><span class="chip" style="border-color:' + (GROUP_COLORS[node.group] || '#fff') + ';">' + node.group + '</span></div>' +
+    '<div class="kv-grid">' +
+      '<div class="kv"><div class="k">Lines</div><div class="v">' + node.lines + '</div></div>' +
+      '<div class="kv"><div class="k">Size</div><div class="v">' + kb + '</div></div>' +
+      '<div class="kv"><div class="k">Imports</div><div class="v">' + node.outDegree + '</div></div>' +
+      '<div class="kv"><div class="k">Imported By</div><div class="v">' + node.inDegree + '</div></div>' +
+    '</div>';
+  head.appendChild(card);
+  inspector.appendChild(head);
+
+  const outgoing = GRAPH_DATA.edges.filter((e) => e.source === node.id);
+  const outSec = document.createElement('div');
+  outSec.innerHTML = '<div class="section-title">Imports (' + outgoing.length + ')</div>';
+  const outList = document.createElement('div');
+  outList.className = 'link-list';
+  if (outgoing.length === 0) {
+    outList.innerHTML = '<div style="font-size:12px;color:var(--muted);">None</div>';
+  } else {
+    for (const e of outgoing) {
+      const btn = document.createElement('button');
+      btn.className = 'link-item';
+      btn.innerHTML = '<span>' + e.target + '</span><span class="edge-kind">' + e.kind + '</span>';
+      btn.addEventListener('click', () => selectNode(e.target));
+      outList.appendChild(btn);
+    }
+  }
+  outSec.appendChild(outList);
+  inspector.appendChild(outSec);
+
+  const incoming = GRAPH_DATA.edges.filter((e) => e.target === node.id);
+  const inSec = document.createElement('div');
+  inSec.innerHTML = '<div class="section-title">Imported By (' + incoming.length + ')</div>';
+  const inList = document.createElement('div');
+  inList.className = 'link-list';
+  if (incoming.length === 0) {
+    inList.innerHTML = '<div style="font-size:12px;color:var(--muted);">None</div>';
+  } else {
+    for (const e of incoming) {
+      const btn = document.createElement('button');
+      btn.className = 'link-item';
+      btn.innerHTML = '<span>' + e.source + '</span><span class="edge-kind">' + e.kind + '</span>';
+      btn.addEventListener('click', () => selectNode(e.source));
+      inList.appendChild(btn);
+    }
+  }
+  inSec.appendChild(inList);
+  inspector.appendChild(inSec);
+
+  const extSec = document.createElement('div');
+  extSec.innerHTML = '<div class="section-title">External Dependencies (' + node.extDeps.length + ')</div>';
+  const extChips = document.createElement('div');
+  extChips.className = 'chips';
+  if (node.extDeps.length === 0) {
+    extChips.innerHTML = '<span style="font-size:12px;color:var(--muted);">None</span>';
+  } else {
+    for (const d of node.extDeps) {
+      const chip = document.createElement('span');
+      chip.className = 'chip' + (d.startsWith('node:') || d === 'fs' || d === 'path' || d === 'http' ? ' node-builtin' : '');
+      chip.textContent = d;
+      extChips.appendChild(chip);
+    }
+  }
+  extSec.appendChild(extChips);
+  inspector.appendChild(extSec);
+
+  const expSec = document.createElement('div');
+  expSec.innerHTML = '<div class="section-title">Exports (' + node.exports.length + ')</div>';
+  const expChips = document.createElement('div');
+  expChips.className = 'chips';
+  if (node.exports.length === 0) {
+    expChips.innerHTML = '<span style="font-size:12px;color:var(--muted);">None</span>';
+  } else {
+    for (const ex of node.exports) {
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.textContent = ex;
+      expChips.appendChild(chip);
+    }
+  }
+  expSec.appendChild(expChips);
+  inspector.appendChild(expSec);
+}
+
+// Pan & Zoom
+svg.addEventListener('mousedown', (ev) => {
+  if (ev.button !== 0) return;
+  svg.classList.add('grabbing');
+  const startX = ev.clientX;
+  const startY = ev.clientY;
+  const orig = { ...state.transform };
+  const onMove = (mev) => {
+    state.transform.x = orig.x + (mev.clientX - startX);
+    state.transform.y = orig.y + (mev.clientY - startY);
+    applyTransform();
+  };
+  const onUp = () => {
+    svg.classList.remove('grabbing');
+    window.removeEventListener('mousemove', onMove);
+    window.removeEventListener('mouseup', onUp);
+  };
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onUp);
+});
+
+svg.addEventListener('wheel', (ev) => {
+  ev.preventDefault();
+  const rect = svg.getBoundingClientRect();
+  const mx = ev.clientX - rect.left;
+  const my = ev.clientY - rect.top;
+  const factor = ev.deltaY < 0 ? 1.12 : 0.89;
+  const nextK = Math.min(3.5, Math.max(0.18, state.transform.k * factor));
+  const ratio = nextK / state.transform.k;
+  state.transform.x = mx - (mx - state.transform.x) * ratio;
+  state.transform.y = my - (my - state.transform.y) * ratio;
+  state.transform.k = nextK;
+  applyTransform();
+}, { passive: false });
+
+svg.addEventListener('click', () => {
+  state.selectedId = null;
+  state.selectedModule = null;
+  updateHopButtons();
+  renderActiveView(false);
+  renderInspector();
+});
+
+document.getElementById('zoom-in').addEventListener('click', () => {
+  state.transform.k = Math.min(3.5, state.transform.k * 1.2);
+  applyTransform();
+});
+document.getElementById('zoom-out').addEventListener('click', () => {
+  state.transform.k = Math.max(0.18, state.transform.k * 0.83);
+  applyTransform();
+});
+document.getElementById('zoom-fit').addEventListener('click', () => {
+  if (state.viewMode === 'modules') {
+    fitToView([...state.positions.keys()].filter((k) => k.startsWith('mod:')));
+  } else {
+    fitToView(getVisibleGraph().nodes.map((n) => n.id));
+  }
+});
+document.getElementById('clear-sel').addEventListener('click', () => {
+  state.selectedId = null;
+  state.selectedModule = null;
+  updateHopButtons();
+  renderActiveView(true);
+  renderInspector();
+});
+
+document.getElementById('search-input').addEventListener('input', (ev) => {
+  state.search = ev.target.value;
+  renderActiveView(true);
+});
+
+document.getElementById('layout-select').addEventListener('change', (ev) => {
+  state.layout = ev.target.value;
+  renderActiveView(true);
+});
+
+document.querySelectorAll('[data-view]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-view]').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.viewMode = btn.dataset.view;
+    renderActiveView(true);
+  });
+});
+
+document.querySelectorAll('[data-hop]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    if (btn.disabled) return;
+    document.querySelectorAll('[data-hop]').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.hopDepth = btn.dataset.hop;
+    renderActiveView(true);
+  });
+});
+
+document.querySelectorAll('[data-edge]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-edge]').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.edgeMode = btn.dataset.edge;
+    renderActiveView(false);
+  });
+});
+
+document.querySelectorAll('[data-preset]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.activeGroups = new Set(PRESETS[btn.dataset.preset]);
+    renderGroupFilters();
+    renderActiveView(true);
+  });
+});
+
+renderGroupFilters();
+updateHopButtons();
+renderActiveView(true);
+renderInspector();
+</script>
+</body>
+</html>
